@@ -23,6 +23,8 @@ test("World Code autonome : le moteur trouve et exécute les vrais callbacks san
     "playerCommand",
     "onMobDespawned",
     "onPlayerBoughtShopItem",
+    "onPlayerToggledShopMenu",
+    "onEntityDeleted",
     "onBlockStandStart",
     "onPlayerAltAction",
     "onRespawnRequest",
@@ -62,7 +64,7 @@ test("tags natifs et commandes !ts ; Shop et guides sans double embarquement", (
   assert.equal(a.queued, true);
   h.world.shop("b", CATEGORY, "jouer");
   assert.equal(b.queued, true);
-  assert.equal(h.calls.menu.length, 5);
+  assert.equal(h.calls.menu.length, 8);
   h.world.command("b", "ts quitter");
   assert.equal(b.queued, false);
   assert.equal(h.world.protectMob(0), "preventDamage");

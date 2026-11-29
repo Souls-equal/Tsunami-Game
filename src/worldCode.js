@@ -14,6 +14,8 @@ onPlayerJoin = hook("arrivée", (id) => {
 onPlayerLeave = hook("départ", world.leave);
 playerCommand = hook("commande", world.command);
 onPlayerChat = hook("chat", world.chat);
+onPlayerToggledShopMenu = hook("ouverture de l’échoppe", world.shopOpen);
+onEntityDeleted = hook("disparition d’un mesh", world.deleted);
 onPlayerBoughtShopItem = hook("capitainerie", world.shop);
 onBlockStandStart = hook("plaque d’embarquement", world.stand);
 onPlayerAltAction = hook("interaction", (id, x, y, z, block, target) => world.interact(id, target));

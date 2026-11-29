@@ -24,25 +24,21 @@ export function coursePlan(c = COURSE) {
         ops.push([a.map((v, i) => Math.min(v, b[i])), a.map((v, i) => Math.max(v, b[i])), block]);
       }
   }
-  rect(-16, n + 10, -h, h - 1, y, "Cedar Wood Planks");
+  rect(-16, n + 10, -h, h - 1, y, "Light Blue Planks");
+  const bank = c.map.bankWidth;
+  rect(-16, n + 10, -h - bank, -h - 1, y, "Cedar Wood Planks");
+  rect(-16, n + 10, h, h + bank - 1, y, "Cedar Wood Planks");
   for (const lane of [-c.map.laneSpacing / 2, c.map.laneSpacing / 2]) {
     rect(-10, n + 9, lane - 1, lane + 1, c.map.groundY - 1, "Stone");
   }
   for (const edge of [-h, h - 1]) rect(-16, n + 10, edge, edge, y, "White Concrete");
-  for (let s = 4; s < n; s += 12) rect(s, s + 3, 0, 0, y, "Light Blue Planks");
+  for (let s = 4; s < n; s += 12) rect(s, s + 3, 0, 0, y, "Cyan Planks");
   rect(c.map.pad, c.map.pad, 0, 0, y, "Block of Gold");
-  for (const gate of c.gates) {
-    const s = Math.round(n * gate.fraction),
-      u = gate.side;
-    rect(s - 3, s + 3, u - 3, u + 3, y, "Cyan Concrete");
-    rect(s - 1, s + 1, u - 1, u + 1, y, "Block of Gold");
-    // Huit marches contiguës, montables depuis le sol ; la plateforme dépasse la grande lame.
-    const roof = Math.sign(u) * (h - 4);
-    for (let step = 1; step <= 8; step++)
-      rect(s - 12 + step, s - 12 + step, roof - 1, roof + 1, y + step, "Pine Wood Planks");
-    rect(s - 3, s + 3, roof - 2, roof + 2, y + 8, "Yellow Planks");
-  }
-  rect(n - 1, n + 1, -3, 3, y, "Finish Block");
+  for (const rock of c.rocks)
+    for (const l of rock.layers) {
+      rect(l.s0, l.s1 - 1, l.u0, l.u1 - 1, y + l.level, l.block);
+    }
+  rect(n, n + 1, -h - bank, h + bank - 1, y, "Finish Block");
   for (let level = 1; level <= 9; level++) {
     rect(
       n + 6,

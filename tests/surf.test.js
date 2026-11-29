@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { harbour } from "./harness.js";
 import { forecast } from "../src/core/tides.js";
 import { COURSE } from "../src/core/course.js";
-import { RULES } from "../src/config.js";
+import { RULES, PROFILE_KEY, WAVES } from "../src/config.js";
 
 const wall = (h) => {
   h.race.surf.pending = { ...forecast(3, 2, () => 0), launch: h.race.now + 2 };
@@ -26,6 +26,7 @@ test("mur à deux meshes : une seule impulsion/dégâts par marin, aucun au spec
 });
 test("ancre au bon moment et cooldown indépendant pour chaque joueur", () => {
   const h = harbour();
+  h.db.set("a" + PROFILE_KEY, JSON.stringify({ v: 2, gear: ["ancre"] }));
   h.start("a", "b");
   wall(h);
   h.ticks(50);
@@ -40,14 +41,16 @@ test("ancre au bon moment et cooldown indépendant pour chaque joueur", () => {
   h.ticks(RULES.anchorCooldown);
   assert.ok(h.race.anchor(a));
 });
-test("balise-refuge et plateforme en hauteur épargnent le coureur", () => {
+test("un mur complet épargne les deux berges et le sommet du grand rocher", () => {
   const h = harbour();
-  h.start("a", "b");
-  h.reach("a", COURSE.gates[0].pos);
-  h.reach("b", COURSE.at(75, -16, 9));
+  h.start("a", "b", "c");
+  h.reach("a", COURSE.at(150, -23));
+  h.reach("b", COURSE.at(150, 23));
+  h.reach("c", COURSE.at(150, 0, 9));
   wall(h);
   h.ticks(92);
-  assert.equal(h.race.people.get("a").run.sheltered, true);
+  assert.match(h.race.people.get("a").run.shelter, /Berge/);
+  assert.match(h.race.people.get("c").run.shelter, /Rocher/);
   assert.deepEqual(h.calls.damage, []);
 });
 test("quota, mesh rejeté ou entité disparue : aucun mur invisible", () => {
@@ -140,4 +143,30 @@ test("les guides reçoivent Interagir, les fronts restent alignés, visibles et 
     assert.equal(m.lockHeadToBody, true);
     assert.deepEqual(m.rotation, [0, 0, 0]);
   }
+});
+
+test("à terre derrière un rocher, c'est la pierre en amont et la taille du tsunami qui décident", () => {
+  const h = harbour();
+  h.start("petit", "grand", "exposé");
+  const [low, , high] = COURSE.rocks;
+  h.reach("petit", COURSE.at(low.s - low.height - 2, low.u));
+  h.reach("grand", COURSE.at(high.s - high.height - 2, high.u));
+  h.reach("exposé", COURSE.at(high.s + high.height + 2, high.u));
+  h.ticks(20);
+  const impact = (id, type) => {
+    const p = h.race.people.get(id);
+    h.race.impact({ player: p, run: p.run }, { type }, p.run.pos);
+  };
+  impact("petit", WAVES[0]);
+  impact("grand", WAVES[2]);
+  assert.deepEqual(h.calls.damage, []);
+  impact("petit", WAVES[1]);
+  impact("exposé", WAVES[2]);
+  assert.deepEqual(h.calls.damage, [
+    ["petit", -15],
+    ["exposé", -20],
+  ]);
+  h.api.getBlock = () => "Air";
+  impact("grand", WAVES[0]);
+  assert.equal(h.race.people.get("grand").run.hits, 1);
 });

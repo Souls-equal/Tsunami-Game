@@ -2,6 +2,7 @@ import { HZ, RULES, WAVES } from "../src/config.js";
 import { COURSE } from "../src/core/course.js";
 import { grade, time } from "../src/core/logbook.js";
 import { training } from "./trainer.js";
+import { shopCounter } from "./shop.js";
 import { renderer } from "./scene.js";
 
 const $ = (id) => document.getElementById(id);
@@ -62,7 +63,9 @@ const sim = training(store, {
 });
 const canvas = $("sea"),
   paint = renderer(canvas),
-  manual = $("manual");
+  manual = $("manual"),
+  shop = $("shop");
+const dialogOpen = () => manual.open || shop.open;
 canvas.tabIndex = 0;
 function updateBook() {
   const b = sim.p.book.data;
@@ -71,9 +74,34 @@ function updateBook() {
   $("clean").textContent = String(b.clean).padStart(2, "0");
   $("rank").textContent = grade(b.finishes);
 }
-function setChart(n) {
-  document.querySelectorAll(".checkpoint").forEach((el, i) => el.classList.toggle("reached", i < n));
+const chartX = (s) => 14 + Math.max(0, Math.min(1, s / COURSE.length)) * 572;
+const chartY = (u) => 30 + u * 0.8;
+$("channel-map").innerHTML =
+  `<rect x="12" y="6" width="576" height="48" rx="2" fill="#896f52"/><rect x="12" y="13" width="576" height="34" fill="#256777"/><path d="M12 30h576" stroke="#7fabaf" stroke-dasharray="3 5"/>` +
+  COURSE.rocks
+    .map((r) => `<path d="M${chartX(r.s) - 6} ${chartY(r.u) + 3} l4 -7 6 -2 4 8 -6 3z" fill="#abb9ad"/>`)
+    .join("") +
+  COURSE.coins
+    .map(
+      (c) =>
+        `<circle data-site="${c.key}" cx="${chartX(c.s)}" cy="${chartY(c.u)}" r="2" fill="${c.metal.color}"/>`,
+    )
+    .join("") +
+  `<path d="M582 33V17l10 3-10 4" stroke="#ffe0a0" fill="#ffe0a0"/><circle id="map-boat" r="4" stroke="#124958" stroke-width="1.5" fill="#9ffff0"/>`;
+const boat = $("map-boat"),
+  sites = document.querySelectorAll("#channel-map [data-site]");
+let lastPurse, lastCount;
+function setChart(s, u = 0, collected = null) {
+  boat.setAttribute("cx", chartX(s));
+  boat.setAttribute("cy", chartY(u));
+  if (collected === lastPurse && collected?.size === lastCount) return;
+  lastPurse = collected;
+  lastCount = collected?.size;
+  for (const spot of sites)
+    spot.setAttribute("opacity", collected?.has(Number(spot.dataset.site)) ? 0.18 : 1);
 }
+setChart(0);
+const updateWallet = shopCounter(sim, sound, clearKeys);
 const waveFace =
   '<svg viewBox="0 0 32 32" shape-rendering="crispEdges" aria-hidden="true"><path fill="var(--crest)" d="M1 22h4v-5h3v-4h3V9h4V6h9v3h4v6h-4v-3h-5v3h-3v6h4v3h7v-3h4v6h-5v3H6v-3H1z"/><path fill="#e7fff2" d="M11 9h4V6h9v3h4v6h-4v-3h-5v2h-8z"/><path fill="#255c72" d="M6 26h9v-3h5v1h7v-3h4v6h-5v3H6z"/></svg>';
 $("wave-list").innerHTML = WAVES.map(
@@ -125,7 +153,7 @@ function port() {
   $("play").focus({ preventScroll: true });
 }
 function pause() {
-  if (mode !== "game" || manual.open) return;
+  if (mode !== "game" || dialogOpen()) return;
   paused = !paused;
   clearKeys();
   update();
@@ -133,9 +161,15 @@ function pause() {
   else $("continue").focus({ preventScroll: true });
 }
 function anchor() {
-  if (!paused && mode === "game" && !manual.open) sim.anchor();
+  if (!paused && mode === "game" && !dialogOpen()) {
+    if (sim.p.run && !sim.p.book.data.gear.includes("ancre")) {
+      flash = "Ancre à débloquer à l’échoppe";
+      flashTick = sim.race.now;
+    } else sim.anchor();
+  }
 }
 function update() {
+  updateWallet();
   if (mode === "port") return;
   const { race, p } = sim,
     r = p.run;
@@ -153,13 +187,13 @@ function update() {
     const row = race.results[0],
       lost = !!row?.cause;
     stateLabel("AU PORT");
-    setChart(row?.gates || 0);
+    setChart(row?.distance || 0);
     veil(
       "JOURNAL DE TRAVERSÉE",
       lost ? "Repêché !" : "Phare atteint !",
       lost
-        ? `Fin de la traversée : ${row.cause}.`
-        : `Chrono ${time(row.ticks)} · Record ${time(p.book.data.best)} · ${grade(p.book.data.finishes)}`,
+        ? `Fin de la traversée : ${row.cause}. Récolte conservée : +${row.earned} d’argent.`
+        : `Chrono ${time(row.ticks)} · Record ${time(p.book.data.best)} · Récolte +${row.earned}`,
       "Rejouer",
       true,
     );
@@ -176,20 +210,16 @@ function update() {
     veil(
       race.phase === "podium" ? "PROCHAINE MARÉE" : "DÉPART IMMINENT",
       String(n),
-      "Cap sur les Dunes, à bâbord. Flèche ↑ pour avancer.",
+      "Flèche ↑ pour avancer. Les rochers et les berges te protègent.",
       null,
       true,
     );
   } else {
     $("veil").hidden = true;
     stateLabel("EN MER");
-    setChart(r.gate);
-    const g = COURSE.gates[r.gate],
-      s = g ? g.fraction * COURSE.length : COURSE.length,
-      u = g ? g.side : 0;
-    const dist = Math.round(Math.hypot(s - r.pos.s, u - r.pos.u));
-    const angle = s < r.pos.s - 3 ? "↓" : Math.abs(u - r.pos.u) > 5 ? (u < r.pos.u ? "↖" : "↗") : "↑";
-    $("live-goal").textContent = `${angle} ${g?.name || "Le phare"} · ${dist} m`;
+    setChart(r.pos.s, r.pos.u, r.collected);
+    const dist = Math.max(0, Math.ceil(COURSE.length - r.pos.s));
+    $("live-goal").textContent = `↑ Phare · ${dist} m`;
     $("live-time").textContent = time(Math.max(0, race.until - race.now)).split(".")[0];
     $("live-hp").textContent = `♥ ${sim.hp} · ◇ ${r.rescues}`;
     const f = race.surf.nearest(r.pos.s),
@@ -202,13 +232,18 @@ function update() {
           ? `${f.plan.type.label} à ${Math.max(0, Math.round(f.s - r.pos.s))} m · ${f.plan.cue}`
           : pending
             ? pending.cue
-            : `Balises ${r.gate}/3 · ${cool > 0 ? "Ancre dans " + cool + " s" : "Ancre prête"}`;
-    if (r.sheltered) msg = "À l’abri sur la balise";
+            : `Récolte +${r.earned} · ${p.book.data.gear.includes("ancre") ? (cool > 0 ? "Ancre dans " + cool + " s" : "Ancre prête") : "Cap sur le phare"}`;
+    if (r.shelter && race.now - flashTick >= 34)
+      msg = r.shelter + (f ? ` · ${f.plan.type.label} à ${Math.max(0, Math.round(f.s - r.pos.s))} m` : "");
     if (r.anchorUntil > race.now) msg = "⚓ Ancre prise";
     if (race.now - hitTick < 14) msg = "Choc de la vague !";
     if ($("signal").textContent !== msg) $("signal").textContent = msg;
-    $("touch-anchor").disabled = cool > 0;
-    $("touch-anchor").title = cool > 0 ? `Ancre dans ${cool} s` : "Jeter l’ancre";
+    $("touch-anchor").disabled = cool > 0 || !p.book.data.gear.includes("ancre");
+    $("touch-anchor").title = !p.book.data.gear.includes("ancre")
+      ? "Disponible à l’échoppe"
+      : cool > 0
+        ? `Ancre dans ${cool} s`
+        : "Jeter l’ancre";
   }
   paint(
     sim,
@@ -233,7 +268,7 @@ for (const button of document.querySelectorAll("[data-dir]")) {
       () => touch.delete(button.dataset.dir);
 }
 window.addEventListener("keydown", (e) => {
-  if (manual.open || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (dialogOpen() || e.ctrlKey || e.metaKey || e.altKey) return;
   const k = e.key.toLowerCase();
   if (
     mode === "port" &&
@@ -266,7 +301,7 @@ window.addEventListener("blur", clearKeys);
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) {
     clearKeys();
-    if (mode === "game" && !paused && !manual.open) pause();
+    if (mode === "game" && !paused && !dialogOpen()) pause();
   }
 });
 for (const b of document.querySelectorAll("[data-guide]"))
@@ -332,7 +367,7 @@ let last = 0,
 function frame(ts) {
   const dt = last ? Math.min(150, ts - last) : 0;
   last = ts;
-  if (!paused && !manual.open && (mode === "game" || sim.race.phase === "podium")) {
+  if (!paused && !dialogOpen() && (mode === "game" || sim.race.phase === "podium")) {
     acc += dt;
     let changed = false;
     while (acc >= 1000 / HZ) {

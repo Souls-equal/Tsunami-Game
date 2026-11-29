@@ -2,7 +2,7 @@
 
 ![Une déferlante devant le phare du chenal](preview/assets/port.webp)
 
-Un mini-jeu multijoueur pour **Bloxd.io**, jouable aussi en solo. Le phare est toujours en **`[8, 1, 300]`**. Pour y être classé, il faut rallier trois balises dans l’ordre, lire les fronts de mer et choisir entre changer de couloir, gagner un abri ou jeter son ancre.
+Un mini-jeu multijoueur pour **Bloxd.io**, avec une borne solo pour s’entraîner. Traverse le canal jusqu’à la ligne du phare (**`z=300`**), par où tu veux : **aucune balise obligatoire**. Les tsunamis viennent du phare. Tu peux les laisser passer depuis les berges ou t’abriter derrière les rochers du milieu. La route la plus exposée rapporte aussi les meilleures pièces. Entre deux traversées, dépense ton argent pour t’équiper.
 
 **[World Code prêt à coller](world-code/worldCode.js)** · [Réglages du jeu](src/config.js) · [Essai dans le navigateur](#la-borne-solo) · [Fonctionnement du moteur](docs/MOTEUR.md)
 
@@ -22,28 +22,27 @@ Pour une course équitable, utilise les réglages de monde **sans vol créatif**
 | Quai / guides | `[8, 1, -10]` | Accueil ; Maître du port à `x=3`, Vigie à `x=13` |
 | Plaque d’or | `[8, 0, -4]` | **Coordonnées du bloc** sur lequel marcher |
 | Départ | `[8, 1, 0]` | Départ commun au signal |
-| 1 · Les Dunes | `[-2, 1, 75]` | Balise bâbord, refuge et point de retour |
-| 2 · L’Estacade | `[18, 1, 150]` | Balise tribord, refuge et point de retour |
-| 3 · Le Brisant | `[-2, 1, 225]` | Dernière balise, à bâbord |
-| Le phare | `[8, 1, 300]` | Arrivée dans un rayon de 4,5 blocs, après les trois balises |
+| Cinq rochers | `z=42, 96, 150, 204, 258` | Au milieu du canal ; leurs sommets sont à **3, 5, 8, 5, 8 blocs** au-dessus du sol |
+| Deux passages latéraux | `x=-17…-13` et `x=28…32` (blocs) | Berges de 5 blocs de large, hors de la trajectoire des trois tailles de vague |
+| Le phare | `[8, 1, 300]` | Centre de la ligne d’arrivée ; elle compte **sur toute la largeur**, berges comprises |
 
-À l’exception de la plaque, ce sont des **positions des pieds** : sol à `y=0`, deux blocs d’air au-dessus du quai et du départ. La digue fait 40 blocs de large (sol `x=-12…27`). Les bouées ont un rayon de 3,8 blocs, avec contrôle de hauteur : passer très haut ou dans un tunnel ne les valide pas. Sur ta carte, marque ces zones comme tu veux ; la flèche dorée les désigne aussi sans blocs spéciaux.
+Le canal lui-même fait 40 blocs de large (`x=-12…27`). Les pieds sont à `y=1` sur le tablier (`y=0`). Laisse deux blocs libres au-dessus du quai et du départ. Les rochers du kit forment de vraies marches ; on peut aussi gagner le phare par une berge sans en gravir un seul. Sur ta propre carte, place les pièces à portée des joueurs en adaptant le tracé dans [`src/config.js`](src/config.js).
 
 Sous la digue, prévois un passage libre pour les deux PNJ de vague à `x=-2` et `x=18`, au niveau `y=-4`, avec appui à `y=-5`. Le mesh attaché dépasse du plancher. Leur mouvement est piloté sur l’axe du chenal : pas de recherche de chemin vers une cible enterrée.
 
 ### Kit de construction facultatif
 
-**`/ts construire confirmer` remplace des blocs. À réserver à une copie vide, pas à ta carte historique.** Sur la configuration livrée, son emprise est `x=-12…27`, `z=-16…310`, `y=-5…10`. Il pose le tablier, deux rails sous la piste, les marquages, trois escaliers/refuges et un petit phare. Il ne creuse pas de tunnel et n’aplanit pas le terrain ; l’espace du chenal doit être libre. Il n’existe pas d’annulation des blocs déjà posés.
+**`/ts construire confirmer` remplace des blocs. À réserver à une copie vide, pas à ta carte historique.** Sur la configuration livrée, son emprise est `x=-17…32`, `z=-16…310`, `y=-5…10`. Il pose le sol bleu du canal, les deux berges en bois, deux rails sous la piste, les cinq rochers en terrasses et un petit phare. Les pièces sont des objets visuels, pas des blocs à casser. Il ne creuse pas de tunnel et n’aplanit pas le terrain ; l’espace du chenal doit être libre. Il n’existe pas d’annulation des blocs déjà posés.
 
 Le chantier n’est possible qu’à quai, sans départ réservé. Il avance d’un petit rectangle par tick (256 blocs maximum), cède le tick si le budget moteur est bas, et interdit d’embarquer avant la fin. `/ts etat` indique l’avancement. Un arrêt, une erreur de pose ou le départ du bâtisseur interrompt le chantier. Seul `api.ownerDbId` comparé à l’identifiant **permanent** du joueur (ou un ID explicitement inscrit dans `BUILDERS`) l’autorise ; ni le pseudo ni le tag doré ne donnent ce droit.
 
 ## Une traversée
 
 - **Embarquement :** 5 secondes pour rejoindre le même départ. Une inscription en pleine course réserve la **prochaine** marée ; le spectateur ne prend ni impulsion ni dégâts des vagues.
-- **En mer :** 150 secondes pour toucher les trois balises puis le phare. La flèche bleue garde l’arrivée en vue, la flèche dorée vise la prochaine balise. Le panneau de droite montre distance, temps restant, ancre, sauvetages et danger le plus proche.
-- **La mer monte :** la première houle laisse une voie libre ; la vitesse et la cadence montent avec l’avancée de la tête de course ou le temps écoulé. En gros temps puis en tempête, certaines vagues barrent les deux voies. Chaque front est annoncé avant d’apparaître devant les coureurs, puis descend vers le départ.
-- **Éviter un choc :** change de voie, reste près d’une balise, monte les marches d’un refuge, ou utilise **Interagir** (E / clic droit / toucher selon l’appareil) pour t’ancrer. Immunité aux vagues pendant **1,6 s** ; prochaine activation **9 s** après la précédente. L’ancre ne protège pas d’une chute hors du chenal.
-- **Naufrage :** sortir de la piste, tomber dans le vide ou subir un K.-O. consomme un sauvetage. Retour à la dernière balise validée (sinon au départ), santé rétablie si elle existe, 3 secondes de protection. Après **deux sauvetages**, le naufrage suivant termine la course sans médaille.
+- **En mer :** tu as 150 secondes pour atteindre le phare. La flèche bleue indique l’arrivée. Aucune pièce, aucun équipement et aucun refuge n’est exigé pour finir.
+- **Lire la mer :** houle, déferlante, puis lame de fond. La vitesse et la cadence montent avec l’avancée de la tête de course ou le temps écoulé. Deux fronts sur trois balaient les deux voies ; le bulletin signale aussi les passages libres.
+- **Éviter un choc :** emprunte une berge en bois, grimpe au-dessus de la crête ou reste **juste derrière un rocher, côté port**, avec la pierre entre toi et la vague. La petite butte arrête la houle, mais pas une lame de fond. Il n’y a pas de cercle d’invulnérabilité autour des rochers.
+- **Naufrage :** une chute hors du parcours ou un K.-O. consomme un sauvetage. Retour au dernier appui praticable sur une berge ou un rocher (sinon au départ), avec 3 secondes de protection. Après **deux sauvetages**, le naufrage suivant termine la course. L’argent ramassé reste acquis.
 - **Arrivée :** classement dans l’ordre d’arrivée. Le premier n’arrête pas les autres. Quand il ne reste plus de coureur ou que le délai expire, le podium reste 8 secondes, puis le port rouvre. Les fronts sont retirés ; il faut réserver pour rejouer.
 
 | Vague | Mesh `Light Blue Wave` | Épaisseur | Haut de la zone dangereuse¹ | Dégâts |
@@ -54,14 +53,27 @@ Le chantier n’est possible qu’à quai, sans départ réservé. Il avance d�
 
 ¹ Hauteur des pieds sur la carte livrée. Chaque moitié fait 19,6 blocs de large, les centres sont espacés de 20. Un choc pousse vers le port (75 horizontal, 1,2 vertical). **Un front ne touche un marin qu’une fois**, même à cheval sur les deux meshes. Sans barre de santé, seule la poussée s’applique.
 
+### Pièces et échoppe
+
+Touche une pièce pour l’encaisser : **cuivre = 1**, **argent = 3**, **or = 5** d’argent. Le parcours compte 22 emplacements : quelques sous sur les berges, des pièces au milieu et de l’or en haut des rochers. En multijoueur, une pièce prise disparaît **pour toi seulement**. Ni le repêchage ni un aller-retour ne permettent de la reprendre ; elle revient à la prochaine manche.
+
+Entre deux courses, ouvre **Shop → Échoppe du port**, ou tape `/ts boutique` pour voir les prix. Les achats sont permanents, payés avec cette bourse (pas avec des objets de l’inventaire) et équipés automatiquement.
+
+| Objet | Prix | Effet pendant la traversée |
+| --- | ---: | --- |
+| Bouée | 8 | Absorbe automatiquement le premier choc qui t’aurait atteint, poussée **et** dégâts. Se regonfle à chaque départ. |
+| Ancre | 12 | **Interagir** (ou `/ts ancre`) pour résister aux vagues pendant **1,6 s** ; recharge de **9 s** depuis l’activation. Ne protège pas des chutes. |
+| Planche de surf | 18 | **+35 % de vitesse** par rapport à ta vitesse habituelle. Retirée à la fin de la course. |
+
 ### Carnet, commandes et guides
 
-Les arrivées, le meilleur chrono et les traversées sans choc ni sauvetage sont sauvegardés dans un carnet par joueur (`tsunami.log.v1`). Le grade passe de **Mousse** à **Matelot** (1 arrivée), **Pilote** (3), **Capitaine** (8), puis **Légende du phare** (20). Seules les arrivées classées comptent. Une DB indisponible laisse jouer en mémoire ; une lecture impossible ou une version inconnue n’est pas écrasée. Le **podium** est celui de la marée du lobby, pas un classement mondial.
+Le carnet conserve l’argent, les équipements, les arrivées, le meilleur chrono et les traversées sans choc ni sauvetage. La clé DB reste `tsunami.log.v1` : les anciens records sont repris, avec une bourse vide et aucun équipement au premier chargement de l’ancien format. Le grade passe de **Mousse** à **Matelot** (1 arrivée), **Pilote** (3), **Capitaine** (8), puis **Légende du phare** (20). Seules les arrivées classées comptent. Une DB indisponible laisse jouer en mémoire ; une lecture impossible ou une version inconnue n’est pas écrasée. Le **podium** est celui de la marée du lobby, pas un classement mondial.
 
 | Commande | Action |
 | --- | --- |
 | `/ts jouer` · `/ts quitter` | Réserver une place / quitter la file ou la course |
-| `/ts ancre` | Même action de protection qu’Interagir |
+| `/ts boutique` · `/ts acheter bouee` (ou `ancre`, `planche`) | Voir le catalogue / acheter hors course |
+| `/ts ancre` | Même protection qu’Interagir, **si l’ancre est acquise** |
 | `/ts aide` · `/ts carnet` · `/ts podium` | Règles, profil personnel, cinq premières arrivées |
 | `/ts etat` | Phase, marins, fronts et PNJ gérés, chantier éventuel |
 | `/ts construire` · `/ts construire confirmer` | Avertissement / construction explicite (propriétaire) |
@@ -71,9 +83,9 @@ Les arrivées, le meilleur chrono et les traversées sans choc ni sauvetage sont
 
 ## La borne solo
 
-`npm run preview` sert la borne à l’adresse locale indiquée par le port (5173 par défaut ; `PORT` permet de le changer). **Aucun service Bloxd requis.** Flèches, ZQSD ou WASD pour courir, **Espace / E** pour l’ancre, **Échap** pour la pause. Pavé tactile sur mobile. Le bouton **World Code** télécharge le script pour F8.
+`npm run preview` sert la borne à l’adresse locale indiquée par le port (5173 par défaut ; `PORT` permet de le changer). **Aucun service Bloxd requis.** Flèches, ZQSD ou WASD pour courir, **Espace / E** pour l’ancre acquise, **Échap** pour la pause. Pavé tactile sur mobile. Le bouton **Échoppe** (ou la bourse) ouvre le comptoir. Le bouton **World Code** télécharge le script pour F8.
 
-La borne utilise **le même contrôleur de manche, les mêmes fronts, collisions, refuges et règles de score**. Son rendu en perspective et les mouvements de corps sont une approximation locale, pas le client Bloxd ; le carnet du navigateur reste dans `localStorage`, séparé de la DB du jeu. Pas de multijoueur web ni de compte à créer.
+La borne utilise **le même contrôleur de manche, les mêmes fronts, collisions, abris, pièces et achats**. Son rendu en perspective et les mouvements de corps sont une approximation locale, pas le client Bloxd ; le carnet du navigateur reste dans `localStorage`, séparé de la DB du jeu. Pas de multijoueur web ni de compte à créer.
 
 ## Développer et vérifier
 

@@ -11,14 +11,14 @@ export function seaState(progress, elapsed) {
   return 0;
 }
 export function laneCue(lanes) {
-  return lanes.length > 1 ? "Mur · prépare ton ancre" : lanes[0] < 0 ? "Passe à tribord" : "Passe à bâbord";
+  return lanes.length > 1 ? "Mur · berge ou rocher" : lanes[0] < 0 ? "Passe à tribord" : "Passe à bâbord";
 }
 export function forecast(number, level, random) {
   const tide = TIDES[level],
     half = MAP.laneSpacing / 2;
-  const both = level === 2 ? number % 3 === 0 : level === 1 && number % 4 === 0;
+  const both = number % 3 !== 2;
   const lanes = both ? [-half, half] : [random() < 0.5 ? -half : half];
-  // La première houle laisse toujours un couloir libre. Les grandes lames
+  // Deux fronts sur trois occupent tout le canal ; les berges restent libres. Les grandes lames
   // n'arrivent qu'en tempête ; un mur est annoncé avant que les mobs existent.
   const type = WAVES[level === 0 ? 0 : level === 1 ? 1 : random() < 0.65 ? 2 : 1];
   return { number, ...tide, type, lanes, cue: laneCue(lanes) };
