@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#0b121c" />
+    <meta
+      name="description"
+      content="Joue à la traversée du phare. Une course d’arcade entre les marées, aussi disponible en World Code pour Bloxd.io."
+    />
+    <title>Tsunami Run — Marée Arcade</title>
+    <link rel="icon" href="/preview/assets/mark.svg" type="image/svg+xml" />
+    <link
+      rel="preload"
+      href="/preview/assets/font/press-start-2p.ttf"
+      as="font"
+      type="font/ttf"
+      crossorigin
+    />
+    <link rel="stylesheet" href="/preview/style.css" />
+  </head>
+  <body>
+    <svg class="sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <defs>
+        <symbol id="pad" viewBox="0 0 24 24">
+          <path d="M7 7h10c2 0 3 2 4 6l.5 3c.5 3-2 4-4 2l-3-3h-5l-3 3c-2 2-4.5 1-4-2l.5-3c1-4 2-6 4-6Z" />
+          <path d="M7 10v4m-2-2h4m6-1h.1m3 2h.1" />
+        </symbol>
+        <symbol id="code" viewBox="0 0 24 24"><path d="m8 7-5 5 5 5m8-10 5 5-5 5m-3-13-2 20" /></symbol>
+        <symbol id="book" viewBox="0 0 24 24">
+          <path d="M5 4h14v16H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Zm0 13h14M8 8h7m-7 3h5" />
+        </symbol>
+        <symbol id="chart" viewBox="0 0 24 24">
+          <path d="m3 6 6-2 6 2 6-2v14l-6 2-6-2-6 2Zm6-2v14m6-12v14" />
+        </symbol>
+        <symbol id="compass" viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="9" />
+          <path d="m16 8-2.5 5.5L8 16l2.5-5.5Z" />
+        </symbol>
+        <symbol id="sound-on" viewBox="0 0 24 24">
+          <path d="M3 9h4l5-4v14l-5-4H3Zm13-1q4 4 0 8m3-11q7 7 0 14" />
+        </symbol>
+        <symbol id="sound-off" viewBox="0 0 24 24">
+          <path d="M3 9h4l5-4v14l-5-4H3Zm13 0 5 6m0-6-5 6" />
+        </symbol>
+        <symbol id="expand" viewBox="0 0 24 24"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5" /></symbol>
+        <symbol id="pause-icon" viewBox="0 0 24 24"><path d="M8 5v14m8-14v14" stroke-width="4" /></symbol>
+        <symbol id="anchor-icon" viewBox="0 0 24 24">
+          <circle cx="12" cy="5" r="2" />
+          <path d="M12 7v14M7 10h10M3 14v3c3 0 4 4 9 4s6-4 9-4v-3" />
+        </symbol>
+        <symbol id="download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5" /></symbol>
+        <symbol id="flag" viewBox="0 0 24 24"><path d="M5 21V4l13 1-2 4 2 4-13-1" /></symbol>
+        <symbol id="timer" viewBox="0 0 24 24">
+          <circle cx="12" cy="14" r="8" />
+          <path d="M10 2h4m-2 1v3m5 1 2-2m-7 5v5l3 1" />
+        </symbol>
+      </defs>
+    </svg>
+    <header class="site-header">
+      <div class="wrap header-inner">
+        <a class="brand" href="#borne" aria-label="Marée Arcade, accueil"
+          ><img src="/preview/assets/mark.svg" width="37" height="37" alt="" /><span
+            >MARÉE<span class="brand-thin"> ARCADE</span></span
+          ></a
+        >
+        <nav aria-label="Navigation principale">
+          <a class="selected" href="#borne"
+            ><svg><use href="#pad" /></svg> Borne de jeu</a
+          ><button type="button" data-guide>Guide du marin</button>
+        </nav>
+        <a class="world-link" href="/world-code/worldCode.js" download="worldCode.js"
+          ><svg><use href="#code" /></svg> World Code <span aria-hidden="true">↓</span></a
+        >
+      </div>
+    </header>
+    <main class="wrap" id="borne">
+      <div class="station">
+        <span><i class="cross"></i> SALLE D’ARCADE <b>/</b> BORNE 001</span
+        ><span class="station-right"><i class="lamp"></i> SYSTÈME PRÊT</span>
+      </div>
+      <section class="console" id="console" aria-label="Borne Tsunami Run">
+        <div class="stage" id="stage">
+          <img
+            class="poster"
+            src="/preview/assets/port.webp"
+            alt="Une déferlante turquoise se lève devant un phare au coucher du soleil."
+            fetchpriority="high"
+          />
+          <div class="poster-shade"></div>
+          <div class="stage-corners" aria-hidden="true"></div>
+          <div class="title-screen" id="title-screen">
+            <div class="game-badge"><span class="bars" aria-hidden="true">▂▄▆</span> SURVIE ARCADE</div>
+            <h1>TSUNAMI<br /><em>RUN</em><span class="title-speed" aria-hidden="true">///</span></h1>
+            <p>Trois balises. Une mer déchaînée.<br />Atteindras-tu le phare&nbsp;?</p>
+            <div class="start-row">
+              <button class="action" id="play"><span aria-hidden="true">▶</span> Embarquer</button
+              ><small class="entry-hint"><kbd>↵</kbd> Entrée</small>
+            </div>
+          </div>
+          <div class="screen-id" aria-hidden="true">CH. 01 <i></i></div>
+          <canvas
+            id="sea"
+            hidden
+            aria-label="Course en perspective sur un chenal à deux voies. Suis les balises dorées."
+            width="720"
+            height="300"
+          ></canvas>
+          <div class="in-game" id="in-game" hidden>
+            <div class="live-status"><span id="live-time"></span><span id="live-hp"></span></div>
+            <div class="live-goal" id="live-goal"></div>
+            <div id="signal"></div>
+            <span class="sr-only" id="callout" role="status"></span>
+          </div>
+          <div class="veil" id="veil" hidden>
+            <div class="overlay-content">
+              <div class="eyebrow" id="veil-label"></div>
+              <h2 id="veil-title"></h2>
+              <p id="veil-copy"></p>
+              <div class="veil-actions">
+                <button class="action" id="continue" hidden>Reprendre</button
+                ><button class="ghost" id="back" hidden>Retour au port</button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="deck">
+          <div class="deck-status">
+            <i class="lamp" id="live-lamp"></i><span id="state-label" aria-live="polite">À QUAI</span>
+          </div>
+          <div class="key-hints">
+            <span><kbd>↑</kbd><kbd>←</kbd><kbd>↓</kbd><kbd>→</kbd> Déplacer</span
+            ><span><kbd>Espace</kbd> Ancrer</span>
+          </div>
+          <div class="deck-tools">
+            <button
+              class="icon-button mobile-help"
+              data-guide
+              title="Guide du marin"
+              aria-label="Guide du marin"
+            >
+              ?</button
+            ><button
+              id="pause"
+              class="icon-button"
+              title="Pause (Échap)"
+              aria-label="Mettre en pause"
+              hidden
+            >
+              <svg><use href="#pause-icon" /></svg></button
+            ><button
+              id="audio"
+              class="icon-button"
+              aria-pressed="false"
+              title="Activer le son"
+              aria-label="Activer le son"
+            >
+              <svg><use href="#sound-off" /></svg></button
+            ><button
+              id="expand-button"
+              class="icon-button"
+              title="Agrandir la borne"
+              aria-label="Agrandir la borne"
+              aria-pressed="false"
+            >
+              <svg><use href="#expand" /></svg>
+            </button>
+          </div>
+        </div>
+        <div class="touch" id="touch" hidden>
+          <div class="d-pad">
+            <button data-dir="left" aria-label="À bâbord">←</button
+            ><button data-dir="up" aria-label="Avancer">↑</button
+            ><button data-dir="down" aria-label="Reculer">↓</button
+            ><button data-dir="right" aria-label="À tribord">→</button>
+          </div>
+          <button id="touch-anchor">
+            <svg><use href="#anchor-icon" /></svg> Ancre
+          </button>
+        </div>
+      </section>
+      <div class="readouts">
+        <section class="panel route-panel" aria-labelledby="route-title">
+          <div class="panel-head">
+            <div>
+              <div class="eyebrow"><i></i> NAVIGATION</div>
+              <h2 id="route-title">Carte du chenal</h2>
+            </div>
+            <span class="outlined">300 M</span>
+          </div>
+          <div
+            class="chart"
+            aria-label="Départ au port, les Dunes à 75 mètres, l’Estacade à 150, le Brisant à 225, le phare à 300."
+          >
+            <svg viewBox="0 0 600 68" preserveAspectRatio="none" class="route-line" aria-hidden="true">
+              <path
+                d="M43 43 175 30 301 43 425 26 559 38"
+                fill="none"
+                stroke="#427875"
+                stroke-width="2"
+                stroke-dasharray="4 5"
+              />
+            </svg>
+            <div class="point" style="--p: 7%; --y: 43px">
+              <i class="marker port-marker"></i><span>Port</span>
+            </div>
+            <div class="point checkpoint" style="--p: 29%; --y: 30px">
+              <i class="marker"></i><span>Dunes</span>
+            </div>
+            <div class="point checkpoint" style="--p: 50%; --y: 43px">
+              <i class="marker"></i><span>Estacade</span>
+            </div>
+            <div class="point checkpoint" style="--p: 71%; --y: 26px">
+              <i class="marker"></i><span>Brisant</span>
+            </div>
+            <div class="point" style="--p: 93%; --y: 38px">
+              <i class="finish-mark"
+                ><svg><use href="#flag" /></svg></i
+              ><span>Phare</span>
+            </div>
+          </div>
+        </section>
+        <section class="panel log-panel" id="carnet" aria-labelledby="book-title">
+          <div class="panel-head">
+            <div>
+              <div class="eyebrow amber"><i></i> PROGRESSION</div>
+              <h2 id="book-title">Carnet de bord</h2>
+            </div>
+            <span class="rank" id="rank">Mousse</span>
+          </div>
+          <div class="metrics">
+            <div><strong id="best">—:—</strong><span>Record</span></div>
+            <div><strong id="wins">00</strong><span>Arrivées</span></div>
+            <div><strong id="clean">00</strong><span>Sans faute</span></div>
+          </div>
+        </section>
+      </div>
+      <section class="almanac" aria-label="Types de vagues">
+        <div class="almanac-heading">
+          <svg><use href="#compass" /></svg>
+          <h2>Bulletin des marées</h2>
+          <div></div>
+          <span>03 TYPES</span>
+        </div>
+        <div class="wave-list" id="wave-list"></div>
+      </section>
+      <footer>
+        <span><i class="lamp"></i> BORNE LOCALE <b>/</b> V.1.0</span
+        ><span>Entraînement solo · Multijoueur dans Bloxd.io</span
+        ><button data-guide>Manuel de bord ↗</button>
+      </footer>
+    </main>
+    <dialog id="manual">
+      <div class="dialog-head">
+        <div class="eyebrow"><i></i> CAPITAINERIE / MANUEL</div>
+        <button class="icon-button" id="close-manual" aria-label="Fermer le guide">✕</button>
+      </div>
+      <h2>Guide du marin</h2>
+      <ol>
+        <li>
+          <b>Suis les balises.</b> Avance avec les flèches, ZQSD ou WASD. Rejoins les trois carrés dorés
+          dans l’ordre, puis le phare à 300 m.
+        </li>
+        <li>
+          <b>Lis la marée.</b> Une alerte annonce le couloir libre. Les balises sont des abris ; les
+          plateformes surélevées laissent passer la vague en dessous.
+        </li>
+        <li>
+          <b>Jette l’ancre.</b> Espace ou E te protège pendant 1,6 s, puis l’ancre recharge pendant 9 s. Un
+          naufrage te ramène à la dernière balise, deux fois par course.
+        </li>
+      </ol>
+      <div class="manual-note">
+        <svg><use href="#code" /></svg>
+        <p>
+          <b>Jouer à plusieurs dans Bloxd.io</b><br />Télécharge le World Code, colle-le dans F8 sur une
+          copie de ton monde et prépare le chenal (voir le README). La Capitainerie ou
+          <code>/ts jouer</code> lance la course. L’action Interagir remplace Espace.
+        </p>
+      </div>
+      <button class="action" id="understood">Compris, capitaine <span aria-hidden="true">→</span></button>
+    </dialog>
+    <script type="module" src="/preview/main.js"></script>
+  </body>
+</html>
