@@ -1,5 +1,5 @@
 import { HZ, RULES } from "../config.js";
-import { COURSE, sweptHit } from "../core/course.js";
+import { COURSE, contactTime } from "../core/course.js";
 import { forecast, laneCue, seaState } from "../core/tides.js";
 
 export class Surf {
@@ -56,9 +56,15 @@ export class Surf {
         if (!this.actors.move(seg.id, COURSE.at(f.s, seg.lane, COURSE.map.groundY))) continue;
         for (const q of samples) {
           if (!q.player.run || q.player.run !== q.run || f.hit.has(q.player.id)) continue;
-          if (!sweptHit(q.prev, q.pos, prev, f.s, seg.lane, f.plan.type)) continue;
+          const t = contactTime(q.prev, q.pos, prev, f.s, seg.lane, f.plan.type);
+          if (t === null) continue;
+          const at = {
+            s: q.prev.s + t * (q.pos.s - q.prev.s),
+            u: q.prev.u + t * (q.pos.u - q.prev.u),
+            y: q.prev.y + t * (q.pos.y - q.prev.y),
+          };
           f.hit.add(q.player.id); // partagé entre les deux moitiés ; pas de dégâts en boucle
-          onHit(q, f.plan);
+          onHit(q, f.plan, at);
         }
       }
       if (f.segments.length) keep.push(f);

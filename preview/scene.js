@@ -1,4 +1,4 @@
-import { COURSE } from "../src/core/course.js";
+import { COURSE, waveTop } from "../src/core/course.js";
 import { MAP } from "../src/config.js";
 
 /* Projection « borne d'arcade » en basse résolution. Les vagues dessinées sont
@@ -77,11 +77,6 @@ const tower = pixel(
   ],
   { d: "#293443", r: "#cf6052", b: "#a24944", w: "#f6e2ba", e: "#cab7a0", y: "#ffca67" },
 );
-const buoy = pixel(
-  ["   w   ", "  www  ", "   o   ", "  oyo  ", "  ooo  ", "   b   ", "   b   ", "  bbb  ", " bbbbb "],
-  { w: "#ffe8ad", o: "#df965a", y: "#fff7bd", b: "#326272" },
-);
-
 const sloop = pixel(
   [
     "         a         ",
@@ -204,34 +199,26 @@ export function renderer(canvas) {
     for (let i = 0; i < 120; i++) {
       const z = (i * 7.73 - q.s * 0.07 + now * 0.014) % 120;
       const s = camera + 2 + ((z + 120) % 120);
-      const u = (i % 2 ? 1 : -1) * (22 + ((i * 7.7) % 54));
+      const u = (i % 2 ? 1 : -1) * (27 + ((i * 7.7) % 54));
       const [x, y, k] = project(s, u, -0.35);
       box(x, y, Math.max(2, k * 2), 1, i % 3 ? "#36859d" : "#6fbab6");
     }
     const start = -16,
       end = COURSE.length + 10;
-    deck(start, end, -20, 20, "#9b7762");
-    deck(start, end, -19.6, -0.2, "#b38e6d");
-    deck(start, end, 0.2, 19.6, "#b99574");
-    for (let s = Math.max(-16, Math.floor(camera)); s <= Math.min(end, camera + 160); s++) {
-      deck(s, s + 0.075, -20, 20, "#82675b");
-      if (s < camera + 65) {
-        const seam = (((s + 30) * 7) % 14) - 9;
-        deck(s, s + 1, seam, seam + 0.09, "#8d705d");
-        deck(s, s + 1, seam + 15, seam + 15.09, "#8d705d");
-        if (s % 3 === 0) {
-          deck(s + 0.09, s + 0.2, -18.5, -18.3, "#746353");
-          deck(s + 0.09, s + 0.2, 18.3, 18.5, "#746353");
-        }
-      }
+    const hCanal = MAP.halfWidth,
+      outer = hCanal + MAP.bankWidth;
+    deck(start, end, -outer, outer, "#ba926d");
+    deck(start, end, -hCanal, hCanal, "#347c8b");
+    deck(start, end, -hCanal + 0.5, hCanal - 0.5, "#3f929d");
+    for (let s = Math.max(start, Math.floor(camera)); s < Math.min(end, camera + 170); s++) {
+      for (const u of [-outer, hCanal]) deck(s, s + 0.09, u, u + MAP.bankWidth, "#7f6859");
       if (s % 4 === 0) {
-        deck(s + 0.4, s + 0.5, -14, -9, "#a58265");
-        deck(s + 0.72, s + 0.83, 2, 9, "#a58265");
+        const u = -17 + (((s + 20) * 7) % 32);
+        deck(s + 0.3, s + 0.48, u, u + 2.8, "#83bdb8");
       }
-      if (s % 9 === 0) {
-        deck(s, s + 2, -0.16, 0.16, "#dfcb9c");
-        deck(s, s + 4, -20, -19.5, "#ffe1ac");
-        deck(s, s + 4, 19.5, 20, "#ffe1ac");
+      if (s % 8 === 0) {
+        deck(s, s + 3, -hCanal, -hCanal + 0.35, "#d9dfc9");
+        deck(s, s + 3, hCanal - 0.35, hCanal, "#d9dfc9");
       }
     }
     const objects = [];
@@ -253,61 +240,77 @@ export function renderer(canvas) {
           ),
       ]);
     }
-    for (const [i, gate] of COURSE.gates.entries()) {
-      const s = gate.fraction * COURSE.length,
-        u = gate.side;
-      deck(s - 3.6, s + 3.6, u - 3.6, u + 3.6, "#307e82");
-      deck(s - 2.6, s + 2.6, u - 2.6, u + 2.6, "#62bba7");
-      deck(s - 1.4, s + 1.4, u - 1.4, u + 1.4, i < (r?.gate || 0) ? "#b3f0d1" : "#ffd079");
-      objects.push([
-        s,
-        () => {
-          sprite(buoy, s, u + 3.7, 3.4);
-          if (i === (r?.gate || 0) && s > camera + 1) {
-            const [x, y, k] = project(s, u, 3.4),
-              n = Math.min(9, Math.max(3, k * 0.55)),
-              b = Math.sin(now / 6) * 1.5;
-            poly(
-              [
-                [x - n, y - b - n],
-                [x + n, y - b - n],
-                [x, y - b],
-              ],
-              "#ffe796",
-            );
-          }
-        },
-      ]);
-      const roof = Math.sign(u) * 16;
-      for (let j = 1; j <= 8; j++) {
-        const d = s - 12 + j;
+    for (const rock of COURSE.rocks)
+      for (const l of rock.layers) {
         objects.push([
-          d,
+          l.s0,
           () => {
-            if (d < camera + 1) return;
+            if (l.s1 <= camera + 1) return;
+            const { s0, s1, u0, u1, level: y } = l,
+              d = Math.max(s0, camera + 1);
             poly(
-              [
-                project(d, roof - 1.5, j - 1),
-                project(d, roof + 1.5, j - 1),
-                project(d, roof + 1.5, j),
-                project(d, roof - 1.5, j),
-              ],
-              "#846a50",
+              [project(d, u0, y - 1), project(d, u1, y - 1), project(d, u1, y), project(d, u0, y)],
+              y % 2 ? "#536779" : "#617583",
             );
-            deck(d, d + 1, roof - 1.5, roof + 1.5, "#c7a16d", j);
+            for (const edge of [u0, u1])
+              poly(
+                [
+                  project(d, edge, y - 1),
+                  project(s1, edge, y - 1),
+                  project(s1, edge, y),
+                  project(d, edge, y),
+                ],
+                "#465e6e",
+              );
+            deck(s0, s1, u0, u1, y === rock.height ? "#a2ae9e" : y % 2 ? "#9da7a6" : "#8e9c9d", y);
           },
         ]);
       }
-      objects.push([s - 3, () => deck(s - 3, s + 4, roof - 2.5, roof + 2.5, "#ecc582", 8)]);
-    }
-    deck(COURSE.length - 1, COURSE.length + 1, -4, 4, "#f3e4b5");
+    if (r)
+      for (const coin of sim.race.coins.live.values()) {
+        if (r.collected.has(coin.key) || coin.s <= camera + 1) continue;
+        objects.push([
+          coin.s - 0.03,
+          () => {
+            const lift = coin.pos[1] - MAP.start[1] + 0.85 + 0.12 * Math.sin(now / 6 + coin.key);
+            const [x, y, k] = project(coin.s, coin.u, lift),
+              size = Math.max(1.5, k * 0.74),
+              spin = 0.4 + 0.6 * Math.abs(Math.cos(now / 9 + coin.key));
+            g.fillStyle = "#71553e";
+            g.beginPath();
+            g.ellipse(x, y, size * spin + 0.8, size + 1, 0, 0, 2 * Math.PI);
+            g.fill();
+            g.fillStyle = coin.metal.color;
+            g.beginPath();
+            g.ellipse(x, y - 0.5, size * spin, size, 0, 0, 2 * Math.PI);
+            g.fill();
+            if (k > 4) {
+              g.fillStyle = "#504632";
+              g.font = `bold ${Math.round(size * 1.75)}px monospace`;
+              g.textAlign = "center";
+              g.fillText(String(coin.value), Math.round(x), Math.round(y + size * 0.55));
+            }
+          },
+        ]);
+      }
+    // Même ligne d'arrivée que dans le kit, y compris sur les deux berges.
+    for (let u = -outer; u < outer; u += 2)
+      for (let i = 0; i < 2; i++) {
+        deck(
+          COURSE.length + i,
+          COURSE.length + i + 1,
+          u,
+          Math.min(u + 2, outer),
+          ((u + outer) / 2 + i) % 2 ? "#385968" : "#efe5cd",
+        );
+      }
     objects.push([COURSE.length + 7, () => sprite(tower, COURSE.length + 7, 0, 15)]);
     for (
       let s = Math.max(-10, Math.ceil((camera + 1) / 10) * 10);
       s <= Math.min(end, camera + 130);
       s += 10
     ) {
-      for (const u of [-20, 20])
+      for (const u of [-outer, outer])
         objects.push([
           s,
           () => {
@@ -324,9 +327,9 @@ export function renderer(canvas) {
           f.s,
           () => {
             const type = f.plan.type,
-              ht = MAP.groundY - type.meshOffsetY + type.heightCoef * 5 - MAP.start[1];
-            const a = seg.lane - 9.8,
-              b = seg.lane + 9.8;
+              ht = waveTop(type) - MAP.start[1];
+            const a = seg.lane - MAP.laneWidth / 2,
+              b = seg.lane + MAP.laneWidth / 2;
             deck(f.s - 1.3, f.s + 3, a, b, "#7fcfc0");
             for (const [factor, col] of [
               [1, "#d4ffed"],
@@ -358,7 +361,24 @@ export function renderer(canvas) {
         g.beginPath();
         g.ellipse(x, y, k * (now < (r?.anchorUntil || 0) ? 1.8 : 0.85), k * 0.24, 0, 0, Math.PI * 2);
         g.fill();
+        if (r?.boardOn) {
+          poly(
+            [
+              [x - k * 1.1, y],
+              [x + k * 0.4, y - k * 0.42],
+              [x + k * 1.25, y],
+              [x + k * 0.35, y + k * 0.45],
+              [x - k * 0.9, y + k * 0.33],
+            ],
+            "#ffbf75",
+          );
+          box(x - k * 0.65, y, k * 1.35, Math.max(1, k * 0.1), "#e58658");
+        }
         sprite(keeper, q.s, q.u, 2.65, high + (moving ? Math.abs(Math.sin(now * 0.68)) * 0.11 : 0));
+        if (r?.buoyReady) {
+          box(x - 0.86 * k, y - k * 1.25, 1.72 * k, 0.33 * k, "#e78251");
+          box(x - 0.4 * k, y - k * 1.25, 0.32 * k, 0.33 * k, "#fff2c2");
+        }
       },
     ]);
     objects.sort((a, b) => b[0] - a[0]);

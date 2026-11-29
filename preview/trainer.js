@@ -1,5 +1,5 @@
 import { createWorld } from "../src/game/world.js";
-import { COURSE } from "../src/core/course.js";
+import { COURSE, rockHeight } from "../src/core/course.js";
 import { HZ, MAP } from "../src/config.js";
 
 /* Adaptateur solo, PAS un second moteur de règles. Seuls le clavier, le sol,
@@ -9,6 +9,7 @@ export function training(storage, effects, random = Math.random) {
     bodies = new Map([[id, [...COURSE.port]]]);
   let nextId = 0,
     hp = 100,
+    speed = 1,
     vx = 0,
     vz = 0,
     world;
@@ -23,8 +24,12 @@ export function training(storage, effects, random = Math.random) {
         vz = z;
       }
     },
-    getBlockSolidity: (x, y, z) => y === 0,
-    getClientOption: () => 100,
+    getBlock(x, y, z) {
+      const q = COURSE.local([x + 0.5, y, z + 0.5]);
+      return y <= MAP.start[1] - 1 + rockHeight(q.s, q.u) ? "Andesite" : "Air";
+    },
+    getBlockSolidity: (x, y, z) => api.getBlock(x, y, z) !== "Air",
+    getClientOption: (id, option) => (option === "speedMultiplier" ? speed : 100),
     getHealth: () => hp,
     setHealth(i, n) {
       hp = n;
@@ -53,7 +58,16 @@ export function training(storage, effects, random = Math.random) {
     },
     setDirectionArrow() {},
     clearDirectionArrow() {},
-    setClientOption() {},
+    setClientOption(id, option, value) {
+      if (option === "speedMultiplier") speed = value;
+    },
+    attemptCreateMeshEntity() {
+      const id = ++nextId;
+      bodies.set(id, [0, 0, 0]);
+      return id;
+    },
+    deleteMeshEntity: (id) => bodies.delete(id),
+    setOtherEntitySetting() {},
     getPlayerDbValue: (i, key) => storage.getItem(key),
     setPlayerDbValue: (i, key, v) => storage.setItem(key, v),
     sendMessage() {},
@@ -72,18 +86,23 @@ export function training(storage, effects, random = Math.random) {
     if (p.run) {
       const pos = bodies.get(id),
         d = Math.hypot(x, z) || 1;
-      pos[0] += ((x / d) * 8.5 + vx) / HZ;
-      pos[2] += ((z / d) * 8.5 + vz) / HZ;
+      // Franchissement automatique d'une marche. Les grandes faces des rochers
+      // bloquent réellement ; un déplacement diagonal glisse le long de la paroi.
+      function tryStep(axis, amount) {
+        const next = [...pos];
+        next[axis] += amount;
+        const q = COURSE.local(next),
+          y = MAP.start[1] + rockHeight(q.s, q.u);
+        if (y <= pos[1] + 1) {
+          pos[axis] = next[axis];
+          pos[1] = y;
+        }
+      }
+      const pace = (8.5 * speed) / d;
+      tryStep(0, ((x * COURSE.uz + z * COURSE.ux) * pace + vx) / HZ);
+      tryStep(2, ((z * COURSE.uz - x * COURSE.ux) * pace + vz) / HZ);
       vx *= 0.89;
       vz *= 0.89;
-      const q = COURSE.local(pos);
-      pos[1] = MAP.start[1];
-      for (const g of COURSE.gates) {
-        const ds = q.s - COURSE.length * g.fraction,
-          du = q.u - Math.sign(g.side) * (MAP.halfWidth - 4);
-        if (Math.abs(du) < 1.6 && ds >= -11 && ds < -3) pos[1] += Math.floor(ds + 12);
-        else if (Math.abs(du) <= 2.5 && ds >= -3 && ds < 4) pos[1] += 8;
-      }
     }
     world.tick();
   }
@@ -98,6 +117,7 @@ export function training(storage, effects, random = Math.random) {
     play: () => world.command(id, "ts jouer"),
     leave: () => world.command(id, "ts quitter"),
     anchor: () => world.interact(id, null),
+    buy: (key) => world.buy(id, key),
     position: () => bodies.get(id),
     close: () => world.close(),
   };

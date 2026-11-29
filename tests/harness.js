@@ -1,5 +1,5 @@
 import { createWorld } from "../src/game/world.js";
-import { COURSE } from "../src/core/course.js";
+import { COURSE, rockHeight } from "../src/core/course.js";
 import { MAP, RULES } from "../src/config.js";
 
 /* Vrai point d'entrée métier, fausse API synchrone. despawn déclenche le
@@ -7,6 +7,7 @@ import { MAP, RULES } from "../src/config.js";
 export function harbour() {
   const users = new Map(),
     mobs = new Map(),
+    meshes = new Map(),
     db = new Map();
   const calls = {
     damage: [],
@@ -20,11 +21,14 @@ export function harbour() {
     hud: [],
     spawned: [],
     meshes: [],
+    hidden: [],
+    receipts: [],
+    offers: [],
   };
   let mobSeq = 0,
     world;
   const actor = (id) => {
-    const a = users.get(id) || mobs.get(id);
+    const a = users.get(id) || mobs.get(id) || meshes.get(id);
     if (!a) throw new Error("Entité disparue");
     return a;
   };
@@ -38,8 +42,12 @@ export function harbour() {
       actor(id).pos = [...pos];
     },
     setVelocity() {},
-    getBlockSolidity: (x, y, z) => y === 0,
-    getClientOption: () => 100,
+    getBlock(x, y, z) {
+      const q = COURSE.local([x + 0.5, y, z + 0.5]);
+      return y <= rockHeight(q.s, q.u) ? "Andesite" : "Air";
+    },
+    getBlockSolidity: (x, y, z) => api.getBlock(x, y, z) !== "Air",
+    getClientOption: (id, key) => (key === "speedMultiplier" ? (actor(id).speed ?? 1) : 100),
     getHealth: (id) => actor(id).hp,
     setHealth: (id, v) => {
       actor(id).hp = v;
@@ -50,7 +58,24 @@ export function harbour() {
       if (actor(id).hp <= 0) world.death(id);
     },
     applyImpulse: (...args) => calls.impulses.push(args),
-    checkValid: (id) => mobs.has(id) || users.has(id),
+    checkValid: (id) => mobs.has(id) || users.has(id) || meshes.has(id),
+    attemptCreateMeshEntity(type, opts, name) {
+      const id = mobSeq++;
+      meshes.set(id, { pos: [0, 0, 0], type, opts, name });
+      return id;
+    },
+    deleteMeshEntity(id) {
+      const ok = meshes.delete(id);
+      world.deleted(id);
+      return ok;
+    },
+    addFollowingEntityToPlayer(owner, id, offset, rotate) {
+      actor(id).following = { owner, offset, rotate };
+    },
+    removeFollowingEntityFromPlayer(owner, id) {
+      delete actor(id).following;
+    },
+    setOtherEntitySetting: (...args) => calls.hidden.push(args),
     attemptSpawnMob(type, x, y, z, opts) {
       const id = mobSeq++;
       mobs.set(id, { pos: [x, y, z], opts });
@@ -76,7 +101,10 @@ export function harbour() {
     clearDirectionArrow: (id, k) => actor(id).arrows.delete(k),
     sendMessage: (...args) => calls.says.push(args),
     sendFlyingMiddleMessage() {},
-    setClientOption: (...args) => calls.hud.push(args),
+    setClientOption(id, key, value) {
+      if (key === "speedMultiplier") actor(id).speed = value;
+      else calls.hud.push([id, key, value]);
+    },
     playSound: (...args) => calls.sounds.push(args),
     log: (msg) => calls.log.push(msg),
     getPlayerDbValue: (id, key) => db.get(id + key) ?? null,
@@ -85,6 +113,8 @@ export function harbour() {
       db.set(id + key, val);
     },
     configureShopCategory() {},
+    updateShopItemForPlayer: (...args) => calls.offers.push(args),
+    sendOverShopInfo: (...args) => calls.receipts.push(args),
     createShopItem: (...args) => calls.menu.push(args),
     isNearInterrupt: () => false,
     setBlockRect: (...args) => calls.blocks.push(args),
@@ -113,8 +143,22 @@ export function harbour() {
     ticks(RULES.sample);
   }
   function finish(id) {
-    for (const g of COURSE.gates) reach(id, g.pos);
     reach(id, MAP.finish);
   }
-  return { world, race: world.race, users, mobs, calls, db, api, add, remove, start, reach, finish, ticks };
+  return {
+    world,
+    race: world.race,
+    users,
+    mobs,
+    meshes,
+    calls,
+    db,
+    api,
+    add,
+    remove,
+    start,
+    reach,
+    finish,
+    ticks,
+  };
 }

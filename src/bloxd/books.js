@@ -11,14 +11,17 @@ export function loadBook(api, guard, id) {
   }
 }
 export function win(api, guard, p, ticks, clean) {
-  p.book.data = record(p.book.data, ticks, clean);
+  updateBook(api, guard, p, record(p.book.data, ticks, clean));
+}
+export function updateBook(api, guard, p, data) {
+  p.book.data = data;
   p.book.dirty = true;
   saveBook(api, guard, p);
 }
 export function saveBook(api, guard, p) {
   if (!p.book.dirty || !p.book.writable) return;
   try {
-    api.setPlayerDbValue(p.id, PROFILE_KEY, JSON.stringify({ v: 1, ...p.book.data }));
+    api.setPlayerDbValue(p.id, PROFILE_KEY, JSON.stringify({ v: 2, ...p.book.data }));
     p.book.dirty = false;
   } catch (error) {
     guard.report("sauvegarde du carnet", error);

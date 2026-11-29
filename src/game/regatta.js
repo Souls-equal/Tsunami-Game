@@ -1,7 +1,9 @@
 import { HZ, MAP, RULES } from "../config.js";
-import { COURSE, near, overboard } from "../core/course.js";
+import { COURSE, crossedFinish, overboard, onBank, inRockWake, stone } from "../core/course.js";
 import { time } from "../core/logbook.js";
-import { win } from "../bloxd/books.js";
+import { win, updateBook } from "../bloxd/books.js";
+import { Outfits } from "../bloxd/outfits.js";
+import { CoinField } from "../bloxd/coins.js";
 import { Surf } from "./surf.js";
 
 /* Une seule traversée pour le lobby. Un joueur a une réservation OU une course,
@@ -12,6 +14,8 @@ export class Regatta {
     this.guard = guard;
     this.ui = ui;
     this.surf = new Surf(actors, random);
+    this.coins = new CoinField(api, guard);
+    this.outfits = new Outfits(api, guard);
     this.people = new Map();
     this.now = 0;
     this.phase = "port";
@@ -88,6 +92,7 @@ export class Regatta {
     }
     this.results = [];
     this.phase = "course";
+    this.coins.begin();
     this.start = this.now;
     this.until = this.now + RULES.raceLimit;
     for (const p of this.people.values()) {
@@ -99,7 +104,11 @@ export class Regatta {
       }
       this.heal(p.id);
       p.run = {
-        gate: 0,
+        refuge: MAP.start,
+        collected: new Set(),
+        earned: 0,
+        buoyReady: p.book.data.gear.includes("bouee"),
+        boardOn: false,
         pos: COURSE.local(MAP.start),
         rescues: RULES.rescues,
         hits: 0,
@@ -107,10 +116,11 @@ export class Regatta {
         immuneUntil: this.now + HZ,
         anchorUntil: 0,
         anchorAt: 0,
-        sheltered: false,
+        shelter: "",
       };
+      this.outfits.embark(p);
       this.ui.point(p);
-      this.ui.flash(p.id, "Au large ! Cap sur les Dunes.");
+      this.ui.flash(p.id, "Au large ! Cap sur le phare.");
       this.ui.sound(p.id, "doorbell");
       this.ui.hud(p, this);
     }
@@ -119,6 +129,10 @@ export class Regatta {
     const r = p.run;
     if (!r) {
       if (!silent) this.ui.say(p.id, "L’ancre s’utilise pendant la traversée.");
+      return false;
+    }
+    if (!p.book.data.gear.includes("ancre")) {
+      if (!silent) this.ui.say(p.id, "L’ancre s’achète à l’Échoppe du port.");
       return false;
     }
     if (this.now < r.anchorAt) {
@@ -131,9 +145,14 @@ export class Regatta {
     this.ui.hud(p, this);
     return true;
   }
+  rescuePoint(p) {
+    if (this.canLand(p.run.refuge)) return p.run.refuge;
+    return this.canLand(MAP.start) ? MAP.start : null;
+  }
   finish(p, cause) {
     const r = p.run;
     if (!r) return;
+    this.outfits.disembark(p);
     p.run = null; // d'abord : une arrivée, un seul résultat et une seule écriture DB
     const ticks = this.now - this.start;
     if (!cause) {
@@ -147,8 +166,14 @@ export class Regatta {
       );
       this.ui.sound(p.id, "exp_levelup");
     } else this.ui.say(p.id, "Fin de traversée : " + cause + ".");
-    this.results.push({ name: p.name, ticks, cause, gates: r.gate });
-    this.move(p.id, COURSE.port);
+    this.results.push({
+      name: p.name,
+      ticks,
+      cause,
+      earned: r.earned,
+      distance: cause ? r.pos.s : COURSE.length,
+    });
+    if (this.canLand(COURSE.port)) this.move(p.id, COURSE.port);
     this.ui.point(p);
     this.ui.hud(p, this);
   }
@@ -160,15 +185,15 @@ export class Regatta {
       this.finish(p, "sauvetages épuisés");
       return;
     }
-    const pos = r.gate ? COURSE.gates[r.gate - 1].pos : MAP.start;
-    if (!this.move(p.id, pos)) {
+    const pos = this.rescuePoint(p);
+    if (!pos || !this.move(p.id, pos)) {
       this.finish(p, "sauvetage impossible");
       return;
     }
     r.rescues--;
     r.saved++;
     r.pos = COURSE.local(pos);
-    r.sheltered = r.gate > 0;
+    r.shelter = "";
     r.immuneUntil = this.now + RULES.rescueShield;
     this.ui.flash(p.id, `Repêché · ${reason} · reste ${r.rescues}`, true);
     this.ui.hud(p, this);
@@ -190,24 +215,71 @@ export class Regatta {
       this.rescue(p, "hors du chenal");
       return null;
     }
-    const gate = COURSE.gates[r.gate];
-    if (gate && near(pos, gate.pos, MAP.gateRadius)) {
-      r.gate++;
-      this.ui.point(p);
-      this.ui.sound(p.id, "exp_levelup");
-      this.ui.flash(p.id, `${gate.name} · ${r.gate}/${COURSE.gates.length}`);
-    } else if (!gate && near(pos, COURSE.finish, MAP.finishRadius)) {
+    if (crossedFinish(q)) {
       this.finish(p);
       return null;
     }
-    r.sheltered = COURSE.gates.some((g) => near(pos, g.pos, MAP.gateRadius));
+    const floor = Math.round(q.y),
+      onFloor = Math.abs(q.y - floor) < 0.08;
+    const bank = onBank(q);
+    r.shelter = bank ? "Berge · hors des vagues" : "";
+    if (onFloor && (bank || floor > MAP.start[1])) {
+      const x = Math.floor(pos[0]),
+        z = Math.floor(pos[2]);
+      // Lire la vraie carte à l'entrée d'une case, pas les coordonnées théoriques
+      // du kit. Un rocher personnel peut lui aussi servir de point de repêchage.
+      if (x !== r.floorX || z !== r.floorZ || floor !== r.floorY || bank !== r.bankFooting) {
+        r.floorX = x;
+        r.floorZ = z;
+        r.floorY = floor;
+        r.footing = this.guard.safe(
+          "sol de refuge",
+          () =>
+            bank ? this.api.getBlockSolidity(x, floor - 1, z) : stone.has(this.api.getBlock(x, floor - 1, z)),
+          false,
+        );
+        // Deux positions d'une même case peuvent se trouver de part et d'autre
+        // d'une limite oblique. Ne pas confondre bois et pierre.
+        r.bankFooting = bank;
+      }
+      if (r.footing) {
+        r.refuge = [pos[0], floor, pos[2]];
+        if (!bank) r.shelter = `Rocher · +${floor - MAP.start[1]} m`;
+      }
+    }
+    const amount = this.coins.collect(p, pos);
+    if (amount) {
+      r.earned += amount;
+      updateBook(this.api, this.guard, p, {
+        ...p.book.data,
+        money: Math.min(Number.MAX_SAFE_INTEGER, p.book.data.money + amount),
+      });
+      this.ui.flash(p.id, `+${amount} d’argent · bourse ${p.book.data.money}`);
+      this.ui.sound(p.id, "exp_levelup");
+    }
     r.pos = q;
     return { player: p, run: r, pos: q, prev };
   }
-  impact({ player: p, run: r }, plan) {
-    if (r.sheltered || this.now < r.immuneUntil) return;
+  impact({ player: p, run: r }, plan, at) {
+    if (onBank(at) || this.now < r.immuneUntil) return;
+    if (
+      this.guard.safe(
+        "abri rocheux",
+        () => inRockWake(at, plan.type, (x, y, z) => this.api.getBlock(x, y, z)),
+        false,
+      )
+    ) {
+      this.ui.flash(p.id, "Le rocher brise la vague.");
+      return;
+    }
     if (this.now < r.anchorUntil) {
       this.ui.flash(p.id, "La vague passe sur l’ancre.");
+      return;
+    }
+    if (r.buoyReady) {
+      r.buoyReady = false;
+      this.outfits.detach(p, "bouee");
+      this.ui.flash(p.id, "La bouée absorbe le choc !");
       return;
     }
     r.hits++;
@@ -235,8 +307,12 @@ export class Regatta {
       `Podium de la marée\n${rows.join("\n") || "Aucune arrivée classée."}${dnfs ? "\nNon classés : " + dnfs : ""}`,
     );
   }
-  end() {
+  clearSea() {
     this.surf.clear();
+    this.coins.clear();
+  }
+  end() {
+    this.clearSea();
     this.phase = "podium";
     this.until = this.now + RULES.podium;
     for (const p of this.people.values()) {
@@ -249,7 +325,7 @@ export class Regatta {
       p.queued = false;
       if (p.run) this.finish(p, "traversée annulée");
     }
-    this.surf.clear();
+    this.clearSea();
     this.phase = "port";
     this.until = this.now;
     for (const p of this.people.values()) this.ui.hud(p, this);
@@ -263,7 +339,7 @@ export class Regatta {
   }
   reconcile() {
     if (!this.people.size) {
-      this.surf.clear();
+      this.clearSea();
       this.phase = "port";
       this.results = [];
       this.until = this.now;
@@ -277,6 +353,7 @@ export class Regatta {
       if (this.hasQueue()) this.countdown();
     }
     if (this.phase === "course") {
+      this.coins.step(this.now, this.people);
       if (this.now >= this.until) {
         for (const p of this.people.values()) if (p.run) this.finish(p, "temps écoulé");
       } else if (this.now % RULES.sample === 0) {
@@ -301,18 +378,21 @@ export class Regatta {
               for (const q of samples) this.ui.flash(q.player.id, `${plan.type.label} ! ${plan.cue}`, true);
             },
             () => {
-              for (const q of samples)
-                this.ui.flash(q.player.id, "Alerte levée : la vague s’est dissipée.");
+              for (const q of samples) this.ui.flash(q.player.id, "Alerte levée : la vague s’est dissipée.");
             },
           );
         }
         // Même sans position exploitable ce tick, les visuels avancent et expirent.
-        this.surf.advance(this.now, samples, samples.length ? tail : -Infinity, (q, plan) =>
-          this.impact(q, plan),
+        this.surf.advance(this.now, samples, samples.length ? tail : -Infinity, (q, plan, at) =>
+          this.impact(q, plan, at),
         );
       }
       this.reconcile();
     }
-    if (this.now % RULES.hudPeriod === 0) for (const p of this.people.values()) this.ui.hud(p, this);
+    if (this.now % RULES.hudPeriod === 0)
+      for (const p of this.people.values()) {
+        if (!p.run) this.outfits.restore(p);
+        this.ui.hud(p, this);
+      }
   }
 }

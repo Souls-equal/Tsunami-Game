@@ -92,17 +92,17 @@
           <div class="title-screen" id="title-screen">
             <div class="game-badge"><span class="bars" aria-hidden="true">▂▄▆</span> SURVIE ARCADE</div>
             <h1>TSUNAMI<br /><em>RUN</em><span class="title-speed" aria-hidden="true">///</span></h1>
-            <p>Trois balises. Une mer déchaînée.<br />Atteindras-tu le phare&nbsp;?</p>
+            <p>Rochers ou berges : choisis ta route.<br />Ramasse des pièces jusqu’au phare.</p>
             <div class="start-row">
               <button class="action" id="play"><span aria-hidden="true">▶</span> Embarquer</button
-              ><small class="entry-hint"><kbd>↵</kbd> Entrée</small>
+              ><button class="shop-link" data-shop><span aria-hidden="true">◈</span> Échoppe</button>
             </div>
           </div>
           <div class="screen-id" aria-hidden="true">CH. 01 <i></i></div>
           <canvas
             id="sea"
             hidden
-            aria-label="Course en perspective sur un chenal à deux voies. Suis les balises dorées."
+            aria-label="Traverse le canal en perspective. Rejoins la ligne du phare par les rochers ou les berges et ramasse des pièces."
             width="720"
             height="300"
           ></canvas>
@@ -130,9 +130,12 @@
           </div>
           <div class="key-hints">
             <span><kbd>↑</kbd><kbd>←</kbd><kbd>↓</kbd><kbd>→</kbd> Déplacer</span
-            ><span><kbd>Espace</kbd> Ancrer</span>
+            ><span id="anchor-hint" hidden><kbd>Espace</kbd> Ancrer</span>
           </div>
           <div class="deck-tools">
+            <button class="wallet-button" data-shop aria-label="Ouvrir l’échoppe du port">
+              <span aria-hidden="true">◈</span> <b data-wallet>0</b>
+            </button>
             <button
               class="icon-button mobile-help"
               data-guide
@@ -140,13 +143,7 @@
               aria-label="Guide du marin"
             >
               ?</button
-            ><button
-              id="pause"
-              class="icon-button"
-              title="Pause (Échap)"
-              aria-label="Mettre en pause"
-              hidden
-            >
+            ><button id="pause" class="icon-button" title="Pause (Échap)" aria-label="Mettre en pause" hidden>
               <svg><use href="#pause-icon" /></svg></button
             ><button
               id="audio"
@@ -188,35 +185,16 @@
             </div>
             <span class="outlined">300 M</span>
           </div>
-          <div
-            class="chart"
-            aria-label="Départ au port, les Dunes à 75 mètres, l’Estacade à 150, le Brisant à 225, le phare à 300."
-          >
-            <svg viewBox="0 0 600 68" preserveAspectRatio="none" class="route-line" aria-hidden="true">
-              <path
-                d="M43 43 175 30 301 43 425 26 559 38"
-                fill="none"
-                stroke="#427875"
-                stroke-width="2"
-                stroke-dasharray="4 5"
-              />
-            </svg>
-            <div class="point" style="--p: 7%; --y: 43px">
-              <i class="marker port-marker"></i><span>Port</span>
-            </div>
-            <div class="point checkpoint" style="--p: 29%; --y: 30px">
-              <i class="marker"></i><span>Dunes</span>
-            </div>
-            <div class="point checkpoint" style="--p: 50%; --y: 43px">
-              <i class="marker"></i><span>Estacade</span>
-            </div>
-            <div class="point checkpoint" style="--p: 71%; --y: 26px">
-              <i class="marker"></i><span>Brisant</span>
-            </div>
-            <div class="point" style="--p: 93%; --y: 38px">
-              <i class="finish-mark"
-                ><svg><use href="#flag" /></svg></i
-              ><span>Phare</span>
+          <div class="water-chart">
+            <svg
+              id="channel-map"
+              viewBox="0 0 600 60"
+              preserveAspectRatio="none"
+              role="img"
+              aria-label="Canal entre deux berges, avec cinq récifs au milieu et des pièces sur le chemin"
+            ></svg>
+            <div class="chart-key">
+              <span>▰ Berges</span><span>◆ Rochers</span><span>● Pièces</span><span>⚑ Phare</span>
             </div>
           </div>
         </section>
@@ -250,35 +228,57 @@
         ><button data-guide>Manuel de bord ↗</button>
       </footer>
     </main>
-    <dialog id="manual">
+    <dialog id="manual" aria-labelledby="manual-title">
       <div class="dialog-head">
         <div class="eyebrow"><i></i> CAPITAINERIE / MANUEL</div>
         <button class="icon-button" id="close-manual" aria-label="Fermer le guide">✕</button>
       </div>
-      <h2>Guide du marin</h2>
+      <h2 id="manual-title">Guide du marin</h2>
       <ol>
         <li>
-          <b>Suis les balises.</b> Avance avec les flèches, ZQSD ou WASD. Rejoins les trois carrés dorés
-          dans l’ordre, puis le phare à 300 m.
+          <b>Traverse le canal.</b> Flèches, ZQSD, WASD ou pavé tactile : franchis la ligne à 300 m, au milieu
+          ou sur une berge.
         </li>
         <li>
-          <b>Lis la marée.</b> Une alerte annonce le couloir libre. Les balises sont des abris ; les
-          plateformes surélevées laissent passer la vague en dessous.
+          <b>Évite les tsunamis.</b> Sors du canal sur l’une des deux berges en bois ou grimpe sur les rochers
+          au milieu. Un rocher assez haut peut aussi te couvrir juste derrière lui, côté port.
         </li>
         <li>
-          <b>Jette l’ancre.</b> Espace ou E te protège pendant 1,6 s, puis l’ancre recharge pendant 9 s. Un
-          naufrage te ramène à la dernière balise, deux fois par course.
+          <b>Fais ta récolte.</b> Touche les pièces : cuivre 1, argent 3, or 5. Elles restent dans ta bourse
+          même si tu n’arrives pas au phare.
+        </li>
+        <li>
+          <b>Équipe-toi au port.</b> À l’Échoppe, débloque une planche pour aller plus vite, une bouée pour
+          absorber un choc ou une ancre à activer avec Espace / E. Les achats sont permanents.
         </li>
       </ol>
       <div class="manual-note">
         <svg><use href="#code" /></svg>
         <p>
-          <b>Jouer à plusieurs dans Bloxd.io</b><br />Télécharge le World Code, colle-le dans F8 sur une
-          copie de ton monde et prépare le chenal (voir le README). La Capitainerie ou
-          <code>/ts jouer</code> lance la course. L’action Interagir remplace Espace.
+          <b>Jouer à plusieurs dans Bloxd.io</b><br />Télécharge le World Code, colle-le dans F8 sur une copie
+          de ton monde et prépare le chenal (voir le README). La Capitainerie ou <code>/ts jouer</code> lance
+          la course. L’action Interagir remplace Espace.
         </p>
       </div>
       <button class="action" id="understood">Compris, capitaine <span aria-hidden="true">→</span></button>
+    </dialog>
+    <dialog id="shop" aria-labelledby="shop-title">
+      <div class="dialog-head">
+        <div class="eyebrow amber"><i></i> COMPTOIR / ÉQUIPEMENT</div>
+        <button class="icon-button" id="close-shop" aria-label="Fermer l’échoppe">✕</button>
+      </div>
+      <div class="shop-head">
+        <h2 id="shop-title">Échoppe du port</h2>
+        <span class="purse">◈ <b data-wallet>0</b> d’argent</span>
+      </div>
+      <p>Achète une fois, embarque équipé à chaque traversée.</p>
+      <div id="wares"></div>
+      <p id="shop-feedback" role="status"></p>
+      <div class="coin-legend">
+        <span>● Cuivre <b>1</b></span
+        ><span>● Argent <b>3</b></span
+        ><span>● Or <b>5</b></span>
+      </div>
     </dialog>
     <script type="module" src="/preview/main.js"></script>
   </body>

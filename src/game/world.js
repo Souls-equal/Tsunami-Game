@@ -1,9 +1,10 @@
-import { MAP } from "../config.js";
+import { GEAR, MAP } from "../config.js";
 import { COURSE, near } from "../core/course.js";
 import { Actors } from "../bloxd/actors.js";
-import { loadBook, saveBook } from "../bloxd/books.js";
+import { loadBook, saveBook, updateBook } from "../bloxd/books.js";
 import { CourseKit, canBuild } from "../bloxd/course-kit.js";
-import { CATEGORY, HELP, Interface, MENU } from "../bloxd/interface.js";
+import { offer } from "../core/logbook.js";
+import { CATEGORY, STORE, HELP, Interface, MENU } from "../bloxd/interface.js";
 import { makeGuard } from "../bloxd/guard.js";
 import { Regatta } from "./regatta.js";
 
@@ -24,7 +25,10 @@ export function createWorld(api, random = Math.random) {
       run: null,
       queued: false,
       talkAt: 0,
+      baseSpeed: null,
       lastHud: null,
+      shopOpen: false,
+      stockKey: null,
     };
     people.set(id, p);
     if (race.canLand(COURSE.port)) race.move(id, COURSE.port);
@@ -48,9 +52,11 @@ export function createWorld(api, random = Math.random) {
       race.results.push({
         name: p.name,
         cause: "déconnexion",
-        gates: p.run.gate,
+        earned: p.run.earned,
+        distance: p.run.pos.s,
         ticks: race.now - race.start,
       });
+    race.outfits.disembark(p);
     if (kit.job?.owner === id) kit.job = null;
     saveBook(api, guard, p);
     ui.clear(p);
@@ -59,15 +65,24 @@ export function createWorld(api, random = Math.random) {
     if (!people.size) actors.clear();
   }
   function enter(p) {
-    if (kit.job) ui.say(p.id, "Le chantier est en cours. Attends la fin du balisage.");
+    if (kit.job) ui.say(p.id, "Le chantier est en cours. Attends que le chenal soit prêt.");
     else race.enter(p);
   }
+  function buy(id, key) {
+    const p = people.get(id);
+    if (!p) return { ok: false, message: "Marin absent." };
+    const book = p.book.data,
+      deal = offer(book, key, !!p.run);
+    if (!deal.ok) return { ok: false, message: deal.reason };
+    updateBook(api, guard, p, { ...book, money: book.money - deal.item.price, gear: [...book.gear, key] });
+    ui.hud(p, race);
+    return {
+      ok: true,
+      message: `Achat : ${deal.item.name} · solde ${p.book.data.money}${!p.book.writable || p.book.dirty ? " · sauvegarde indisponible" : ""}`,
+    };
+  }
   function command(id, raw) {
-    const [prefix, verb = "aide", ...args] = String(raw)
-      .trim()
-      .toLowerCase()
-      .replace(/^\//, "")
-      .split(/\s+/);
+    const [prefix, verb = "aide", ...args] = String(raw).trim().toLowerCase().replace(/^\//, "").split(/\s+/);
     if (prefix !== "ts") return; // même false bloquerait les commandes natives
     const p = people.get(id);
     if (!p) return true;
@@ -81,6 +96,14 @@ export function createWorld(api, random = Math.random) {
       case "ancre":
         race.anchor(p);
         break;
+      case "boutique":
+        ui.catalog(p);
+        break;
+      case "acheter": {
+        if (args.length !== 1) ui.catalog(p);
+        else ui.say(id, buy(id, args[0] === "bouée" ? "bouee" : args[0]).message);
+        break;
+      }
       case "carnet":
         ui.book(p);
         break;
@@ -155,6 +178,7 @@ export function createWorld(api, random = Math.random) {
     join,
     leave,
     command,
+    buy,
     chat(id, message) {
       const msg = String(message).trim();
       if (msg.startsWith("!")) {
@@ -164,7 +188,23 @@ export function createWorld(api, random = Math.random) {
       const p = people.get(id);
       if (p) return ui.chatPrefix(p);
     },
+    deleted(id) {
+      race.coins.live.delete(id);
+      race.outfits.live.delete(id);
+    },
+    shopOpen(id, open) {
+      const p = people.get(id);
+      if (!p) return;
+      p.shopOpen = open;
+      p.stockKey = null;
+      if (open) ui.stock(p);
+    },
     shop(id, category, key) {
+      if (category === STORE && GEAR.some((g) => g.key === key)) {
+        const result = buy(id, key);
+        ui.receipt(id, result.message);
+        return;
+      }
       if (category === CATEGORY && MENU.some(([k]) => k === key)) command(id, "ts " + key);
     },
     stand(id, x, y, z) {
@@ -191,8 +231,11 @@ export function createWorld(api, random = Math.random) {
       return race.death(people.get(id));
     },
     respawn(id) {
-      const r = people.get(id)?.run;
-      if (r) return r.gate ? COURSE.gates[r.gate - 1].pos : MAP.start;
+      const p = people.get(id);
+      if (p?.run) {
+        const pos = race.rescuePoint(p);
+        if (pos) return pos;
+      }
       if (race.canLand(COURSE.port)) return COURSE.port;
     },
     pvp(a, b) {
@@ -205,7 +248,7 @@ export function createWorld(api, random = Math.random) {
       if (race.phase !== "course" && race.phase !== "depart" && !kit.job) return;
       const p = COURSE.local([x, y, z]);
       if (
-        Math.abs(p.u) <= MAP.halfWidth + 1 &&
+        Math.abs(p.u) <= MAP.halfWidth + MAP.bankWidth + 1 &&
         p.s >= -16 &&
         p.s <= COURSE.length + 10 &&
         y >= MAP.groundY - 1 &&
@@ -218,6 +261,7 @@ export function createWorld(api, random = Math.random) {
     },
     close() {
       for (const p of people.values()) {
+        race.outfits.disembark(p);
         saveBook(api, guard, p);
         ui.clear(p);
       }

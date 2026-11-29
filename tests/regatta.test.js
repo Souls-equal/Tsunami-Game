@@ -23,18 +23,17 @@ test("file idempotente, compte à rebours annulable, départ solo ou groupé", (
   assert.equal(h.calls.blocks.length, 0);
   assert.deepEqual(h.calls.log, []);
 });
-test("trois balises dans l'ordre, zone d'arrivée, deux arrivées et prochaine promotion", () => {
+test("aucune balise requise, zone d’arrivée, deux arrivées et prochaine promotion", () => {
   const h = harbour();
   h.start("a", "b");
   const a = h.race.people.get("a"),
     c = h.add("c");
   h.world.command("c", "ts jouer");
   assert.ok(c.queued && !c.run);
-  h.reach("a", COURSE.gates[1].pos);
-  h.reach("a", MAP.finish);
-  assert.equal(a.run.gate, 0);
+  h.reach("a", COURSE.at(COURSE.length - 1, 23));
+  assert.ok(a.run);
   assert.equal(h.calls.writes.length, 0);
-  h.finish("a");
+  h.reach("a", COURSE.at(COURSE.length + 1, 23));
   assert.equal(a.run, null);
   assert.equal(h.race.phase, "course");
   assert.equal(h.calls.writes.length, 1);
@@ -54,14 +53,15 @@ test("trois balises dans l'ordre, zone d'arrivée, deux arrivées et prochaine p
   assert.equal(h.add("a").book.data.finishes, 1);
   assert.deepEqual(h.calls.log, []);
 });
-test("vide, KO et budget de sauvetages : dernière balise, immunité, abandon, pas de médaille", () => {
+test("vide, KO et budget de sauvetages : dernière berge, immunité, abandon, pas de médaille", () => {
   const h = harbour();
   h.start("a");
   const p = h.race.people.get("a");
-  h.reach("a", COURSE.gates[0].pos);
+  const refuge = COURSE.at(70, -23);
+  h.reach("a", refuge);
   h.reach("a", [0, -50, 0]);
   assert.equal(p.run.rescues, 1);
-  assert.deepEqual(h.api.getPosition("a"), COURSE.gates[0].pos);
+  assert.deepEqual(h.api.getPosition("a"), refuge);
   assert.equal(h.world.death("a"), "preventDeath");
   assert.equal(p.run.rescues, 1);
   h.ticks(RULES.rescueShield);
@@ -119,4 +119,22 @@ test("écriture DB transitoire : retry de la même valeur, jamais deux victoires
   h.remove("a");
   assert.equal(h.calls.writes.length, 1);
   assert.equal(h.add("a").book.data.finishes, 1);
+});
+
+test("repêchage : vérifie le refuge, puis le départ, sans téléporter dans un chunk vide", () => {
+  const h = harbour();
+  h.start("a");
+  const p = h.race.people.get("a");
+  const rock = COURSE.rocks[1];
+  const pos = COURSE.at(rock.s, rock.u, MAP.start[1] + rock.height);
+  h.reach("a", pos);
+  assert.deepEqual(h.world.respawn("a"), pos);
+  const solid = h.api.getBlockSolidity;
+  h.api.getBlockSolidity = (x, y, z) => z < 20 && solid(x, y, z);
+  assert.deepEqual(h.world.respawn("a"), MAP.start);
+  h.api.getBlockSolidity = () => false;
+  assert.equal(h.world.respawn("a"), undefined);
+  h.reach("a", [3, -20, 19]);
+  assert.equal(p.run, null);
+  assert.deepEqual(h.api.getPosition("a"), [3, -20, 19]);
 });
