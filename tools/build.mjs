@@ -8,6 +8,7 @@ const result = await build({
   absWorkingDir: root,
   entryPoints: ["src/worldCode.js"],
   bundle: true,
+  metafile: true,
   format: "iife",
   platform: "neutral",
   target: "es2020",
@@ -15,8 +16,11 @@ const result = await build({
   charset: "utf8",
   write: false,
   legalComments: "none",
-  banner: { js: "/* Tsunami Run — généré depuis src/ ; coller en entier dans F8. */" },
+  banner: { js: "/* Tsunami Game — World Code ; les Code Blocks de la carte pilotent les spawns. */" },
 });
+const outside = Object.keys(result.metafile.inputs).filter((file) => !file.startsWith("src/"));
+if (outside.length)
+  throw new Error("Source étrangère au F8 (la démo doit rester séparée) : " + outside.join(", "));
 const code = result.outputFiles[0].text;
 if (code.length > 512_000) throw new Error("World Code trop long pour F8");
 if (/\b(?:import\s|export\s|setTimeout\(|setInterval\(|require\()/.test(code))

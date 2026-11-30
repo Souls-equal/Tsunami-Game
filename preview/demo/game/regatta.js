@@ -1,8 +1,8 @@
 import { HZ, MAP, RULES } from "../config.js";
 import { COURSE, crossedFinish, overboard, onBank, inRockWake, stone } from "../core/course.js";
-import { time } from "../core/logbook.js";
-import { win, updateBook } from "../bloxd/books.js";
-import { Outfits } from "../bloxd/outfits.js";
+import { time } from "../../../src/core/logbook.js";
+import { win, updateBook } from "../../../src/bloxd/books.js";
+import { Outfits } from "../../../src/bloxd/outfits.js";
 import { CoinField } from "../bloxd/coins.js";
 import { Surf } from "./surf.js";
 

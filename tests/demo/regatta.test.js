@@ -1,8 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { harbour } from "./harness.js";
-import { COURSE } from "../src/core/course.js";
-import { MAP, PROFILE_KEY, RULES } from "../src/config.js";
+import { COURSE } from "../../preview/demo/core/course.js";
+import { MAP, PROFILE_KEY, RULES } from "../../preview/demo/config.js";
 
 test("file idempotente, compte à rebours annulable, départ solo ou groupé", () => {
   const h = harbour(),

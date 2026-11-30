@@ -1,11 +1,11 @@
 import { GEAR, MAP } from "../config.js";
 import { COURSE, near } from "../core/course.js";
 import { Actors } from "../bloxd/actors.js";
-import { loadBook, saveBook, updateBook } from "../bloxd/books.js";
+import { loadBook, saveBook, updateBook } from "../../../src/bloxd/books.js";
 import { CourseKit, canBuild } from "../bloxd/course-kit.js";
-import { offer } from "../core/logbook.js";
+import { offer } from "../../../src/core/logbook.js";
 import { CATEGORY, STORE, HELP, Interface, MENU } from "../bloxd/interface.js";
-import { makeGuard } from "../bloxd/guard.js";
+import { makeGuard } from "../../../src/bloxd/guard.js";
 import { Regatta } from "./regatta.js";
 
 export function createWorld(api, random = Math.random) {

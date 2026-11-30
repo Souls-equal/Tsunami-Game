@@ -1,6 +1,6 @@
 import { GEAR, RULES, TAGS, HZ } from "../config.js";
 import { COURSE } from "../core/course.js";
-import { grade, time, offer } from "../core/logbook.js";
+import { grade, time, offer } from "../../../src/core/logbook.js";
 
 const C = { sea: "#6ee7dd", gold: "#ffd084", foam: "#dcf8ff", warn: "#ffa58d" };
 const text = (str, color) => ({ str, style: { color } });

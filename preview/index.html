@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#0b121c" />
     <meta
       name="description"
-      content="Joue à la traversée du phare. Une course d’arcade entre les marées, aussi disponible en World Code pour Bloxd.io."
+      content="Marée Arcade, démonstration navigateur sur un tracé fictif, indépendante de la carte Bloxd."
     />
     <title>Tsunami Run — Marée Arcade</title>
     <link rel="icon" href="/preview/assets/mark.svg" type="image/svg+xml" />
@@ -70,13 +70,13 @@
           ><button type="button" data-guide>Guide du marin</button>
         </nav>
         <a class="world-link" href="/world-code/worldCode.js" download="worldCode.js"
-          ><svg><use href="#code" /></svg> World Code <span aria-hidden="true">↓</span></a
+          ><svg><use href="#code" /></svg> F8 · Jeu original <span aria-hidden="true">↓</span></a
         >
       </div>
     </header>
     <main class="wrap" id="borne">
       <div class="station">
-        <span><i class="cross"></i> SALLE D’ARCADE <b>/</b> BORNE 001</span
+        <span><i class="cross"></i> DÉMO SOLO <b>/</b> TRACÉ FICTIF</span
         ><span class="station-right"><i class="lamp"></i> SYSTÈME PRÊT</span>
       </div>
       <section class="console" id="console" aria-label="Borne Tsunami Run">
@@ -224,7 +224,7 @@
       </section>
       <footer>
         <span><i class="lamp"></i> BORNE LOCALE <b>/</b> V.1.0</span
-        ><span>Entraînement solo · Multijoueur dans Bloxd.io</span
+        ><span>Démo indépendante · Le lobby conserve son tracé</span
         ><button data-guide>Manuel de bord ↗</button>
       </footer>
     </main>
@@ -255,9 +255,9 @@
       <div class="manual-note">
         <svg><use href="#code" /></svg>
         <p>
-          <b>Jouer à plusieurs dans Bloxd.io</b><br />Télécharge le World Code, colle-le dans F8 sur une copie
-          de ton monde et prépare le chenal (voir le README). La Capitainerie ou <code>/ts jouer</code> lance
-          la course. L’action Interagir remplace Espace.
+          <b>World Code du jeu original</b><br />Le téléchargement conserve les appels de tes Code Blocks et
+          leurs positions. Le parcours de cette borne est une démonstration distincte : il n’est pas installé
+          dans Bloxd.
         </p>
       </div>
       <button class="action" id="understood">Compris, capitaine <span aria-hidden="true">→</span></button>

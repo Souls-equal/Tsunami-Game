@@ -55,7 +55,7 @@ export function offer(book, key, racing = false) {
   const item = GEAR.find((i) => i.key === key);
   if (!item) return { ok: false, reason: "Objet inconnu." };
   if (book.gear.includes(key)) return { ok: false, reason: "Déjà acquis" };
-  if (racing) return { ok: false, reason: "Achat au port uniquement" };
+  if (racing) return { ok: false, reason: "Achat entre deux traversées" };
   if (book.money < item.price) return { ok: false, reason: `Il manque ${item.price - book.money} d’argent` };
   return { ok: true, item };
 }

@@ -1,4 +1,4 @@
-import { GEAR } from "../src/config.js";
+import { GEAR } from "./demo/config.js";
 import { offer } from "../src/core/logbook.js";
 
 // Pictogrammes du comptoir, dessinés dans la palette de la borne.

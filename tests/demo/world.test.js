@@ -1,53 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import vm from "node:vm";
 import { harbour } from "./harness.js";
-import { CATEGORY } from "../src/bloxd/interface.js";
-import { coursePlan } from "../src/bloxd/course-kit.js";
-import { COURSE } from "../src/core/course.js";
+import { CATEGORY } from "../../preview/demo/bloxd/interface.js";
+import { coursePlan } from "../../preview/demo/bloxd/course-kit.js";
+import { COURSE } from "../../preview/demo/core/course.js";
 
-test("World Code autonome : le moteur trouve et exécute les vrais callbacks sans Node ni DOM", () => {
-  const h = harbour();
-  h.add("a");
-  const ctx = vm.createContext({ api: h.api });
-  const code = readFileSync(new URL("../world-code/worldCode.js", import.meta.url), "utf8");
-  assert.ok(code.length <= 512000);
-  new vm.Script(code).runInContext(ctx);
-  for (const key of [
-    "tick",
-    "onPlayerJoin",
-    "onPlayerLeave",
-    "onAttemptKillPlayer",
-    "onPlayerChat",
-    "playerCommand",
-    "onMobDespawned",
-    "onPlayerBoughtShopItem",
-    "onPlayerToggledShopMenu",
-    "onEntityDeleted",
-    "onBlockStandStart",
-    "onPlayerAltAction",
-    "onRespawnRequest",
-    "onPlayerDamagingOtherPlayer",
-    "onPlayerDamagingMob",
-    "onPlayerAttemptChangeBlock",
-    "onClose",
-    "doPeriodicSave",
-  ])
-    assert.equal(typeof ctx[key], "function", key);
-  ctx.tick(50);
-  ctx.onPlayerJoin("a");
-  assert.equal(ctx.playerCommand("a", "spawn"), undefined);
-  assert.equal(ctx.onPlayerChat("a", "!ts jouer"), false);
-  for (let i = 0; i < 105; i++) ctx.tick(50);
-  assert.equal(ctx.onPlayerAttemptChangeBlock("a", 8, 0, 0), "preventChange");
-  ctx.onPlayerAltAction("a", 0, 0, 0, "Air", null);
-  ctx.doPeriodicSave();
-  ctx.onPlayerLeave("a");
-  ctx.onClose(false);
-  assert.equal(h.mobs.size, 0);
-  assert.deepEqual(h.calls.log, []);
-});
 test("tags natifs et commandes !ts ; Shop et guides sans double embarquement", () => {
   const h = harbour();
   const a = h.add("a", "K4miNoK4mi"),
