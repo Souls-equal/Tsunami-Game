@@ -26,10 +26,17 @@ generateWave = (playerId, x, y, z, targetPos) =>
   world.actors.generateWave(playerId, x, y, z, targetPos, spawnMob);
 spawnNPC = world.actors.spawnNPC;
 showPoint = world.showPoint;
-Tsunami = { ...world.gear.blocks, status: world.actors.status, clearWaves: () => world.actors.clear(true) };
+Tsunami = {
+  ...world.gear.blocks,
+  keepArea: world.chunks.keepArea,
+  chunkStatus: world.chunks.status,
+  status: world.actors.status,
+  clearWaves: () => world.actors.clear(true),
+};
 
 tick = hook("tick", world.tick);
 onPlayerChat = hook("chat", world.chat);
+onWorldAttemptDespawnMob = hook("despawn naturel", world.actors.protect);
 onMobDespawned = hook("disparition du mob", world.actors.forget);
 onEntityDeleted = hook("disparition de l’entité", world.deleted);
 onPlayerLeave = hook("départ", world.leave);

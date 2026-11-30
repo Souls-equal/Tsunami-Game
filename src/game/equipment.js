@@ -7,9 +7,9 @@ import { market, STORE } from "../bloxd/market.js";
 
 // Extension sans automate de manche. Seul le départ/la sortie DE LA MAP décide
 // quand activer les objets. Un joueur non inscrit subit toujours les vagues normales.
-export function equipment(api, guard, clock) {
+export function equipment(api, guard, clock, chunks) {
   const people = new Map(),
-    coins = new MapCoins(api, guard),
+    coins = new MapCoins(api, guard, chunks),
     outfits = new Outfits(api, guard),
     shop = market(api, guard);
   let active = 0;

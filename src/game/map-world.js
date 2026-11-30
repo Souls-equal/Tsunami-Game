@@ -1,14 +1,22 @@
-import { arrows, userTags } from "../config.js";
+import { arrows, userTags, KEEP_LOADED_AREAS } from "../config.js";
 import { isPos } from "../core/wave.js";
 import { tickClock } from "../core/tick-clock.js";
 import { makeGuard } from "../bloxd/guard.js";
+import { mapChunks } from "../bloxd/map-chunks.js";
 import { mapActors } from "../bloxd/map-actors.js";
 import { equipment } from "./equipment.js";
 
 export function mapWorld(api, random = () => Math.random()) {
   const guard = makeGuard(api),
     clock = tickClock(guard.report),
-    gear = equipment(api, guard, clock);
+    chunks = mapChunks(api, guard, clock),
+    gear = equipment(api, guard, clock, chunks);
+  for (const a of arrows) chunks.pin(a.pos);
+  for (const area of KEEP_LOADED_AREAS) {
+    if (!chunks.keepArea(area?.[0], area?.[1]))
+      guard.report("zone de chunks", "zone de démarrage invalide ou trop grande");
+  }
+  let closed = false;
   // Tous les porteurs dus au même tick partagent les lectures moteur. Pas de lecture
   // des joueurs aux ticks d'habillage, d'ancrage ou sur une carte au repos.
   let snapshot;
@@ -21,7 +29,7 @@ export function mapWorld(api, random = () => Math.random()) {
     }
     return snapshot;
   }
-  const actors = mapActors(api, guard, clock, players, gear.shield, random),
+  const actors = mapActors(api, guard, clock, players, gear.shield, random, chunks),
     marked = new Map();
   function showPoint(id) {
     for (const a of arrows)
@@ -51,14 +59,17 @@ export function mapWorld(api, random = () => Math.random()) {
     return false;
   }
   function tick() {
+    if (closed) return;
     snapshot = undefined;
     clock.step();
+    chunks.step();
     gear.step(clock.now, players);
   }
   return {
     guard,
     clock,
     actors,
+    chunks,
     gear,
     showPoint,
     chat,
@@ -73,6 +84,9 @@ export function mapWorld(api, random = () => Math.random()) {
       gear.deleted(id);
     },
     close() {
+      if (closed) return;
+      closed = true;
+      chunks.close();
       actors.clear();
       clock.clear();
       gear.close();

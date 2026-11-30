@@ -15,7 +15,13 @@ test("un monde chargé, même occupé, ne génère aucun départ, terrain, PNJ, 
   h.ctx.onPlayerToggledShopMenu("p", true);
   h.ctx.onPlayerBoughtShopItem("p", "tsunami:echoppe", "planche");
   assert.equal(h.ctx.onRespawnRequest("p"), undefined);
-  assert.deepEqual(h.calls, []);
+  // Seul le chunk du repère fourni est entretenu ; ni départ ni zone inventée.
+  assert.ok(h.args("getBlock").length > 1);
+  for (const pos of h.args("getBlock")) assert.deepEqual(pos, [0, 0, 288]);
+  assert.deepEqual(
+    h.calls.filter((c) => c.name !== "getBlock" && c.name !== "isNearInterrupt"),
+    [],
+  );
   for (const name of [
     "spawnMob",
     "generateWave",
