@@ -1,9 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { harbour } from "./harness.js";
-import { forecast } from "../src/core/tides.js";
-import { COURSE } from "../src/core/course.js";
-import { RULES, PROFILE_KEY, WAVES } from "../src/config.js";
+import { forecast } from "../../preview/demo/core/tides.js";
+import { COURSE } from "../../preview/demo/core/course.js";
+import { RULES, PROFILE_KEY, WAVES } from "../../preview/demo/config.js";
 
 const wall = (h) => {
   h.race.surf.pending = { ...forecast(3, 2, () => 0), launch: h.race.now + 2 };

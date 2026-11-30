@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { harbour } from "./harness.js";
-import { COURSE } from "../src/core/course.js";
-import { GEAR, MAP, PROFILE_KEY, RULES, WAVES } from "../src/config.js";
-import { readBook } from "../src/core/logbook.js";
-import { STORE } from "../src/bloxd/interface.js";
-import { coursePlan } from "../src/bloxd/course-kit.js";
+import { COURSE } from "../../preview/demo/core/course.js";
+import { GEAR, MAP, PROFILE_KEY, RULES, WAVES } from "../../preview/demo/config.js";
+import { readBook } from "../../src/core/logbook.js";
+import { STORE } from "../../preview/demo/bloxd/interface.js";
+import { coursePlan } from "../../preview/demo/bloxd/course-kit.js";
 
 const seed = (h, id, data) => h.db.set(id + PROFILE_KEY, JSON.stringify({ v: 2, ...data }));
 function touchCoins(h, id, values) {

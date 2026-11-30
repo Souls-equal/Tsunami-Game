@@ -1,9 +1,9 @@
-import { createWorld } from "../src/game/world.js";
-import { COURSE, rockHeight } from "../src/core/course.js";
-import { HZ, MAP } from "../src/config.js";
+import { createWorld } from "./demo/game/world.js";
+import { COURSE, rockHeight } from "./demo/core/course.js";
+import { HZ, MAP } from "./demo/config.js";
 
-/* Adaptateur solo, PAS un second moteur de règles. Seuls le clavier, le sol,
- * la physique des corps et le rendu remplacent le client et le serveur Bloxd. */
+/* Adaptateur de la démo navigateur. Son parcours fictif reste dans preview/demo,
+ * jamais dans le World Code de la carte originale. */
 export function training(storage, effects, random = Math.random) {
   const id = "solo",
     bodies = new Map([[id, [...COURSE.port]]]);

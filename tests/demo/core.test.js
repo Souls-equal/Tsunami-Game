@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { MAP, WAVES } from "../src/config.js";
+import { MAP, WAVES } from "../../preview/demo/config.js";
 import {
   COURSE,
   makeCourse,
@@ -11,9 +11,9 @@ import {
   inRockWake,
   rockHeight,
   crossedFinish,
-} from "../src/core/course.js";
-import { forecast, seaState } from "../src/core/tides.js";
-import { grade, readBook, record, time } from "../src/core/logbook.js";
+} from "../../preview/demo/core/course.js";
+import { forecast, seaState } from "../../preview/demo/core/tides.js";
+import { grade, readBook, record, time } from "../../src/core/logbook.js";
 
 const q = (s, u, y = 1) => ({ s, u, y });
 test("repère du chenal et décalage perpendiculaire, même en diagonale", () => {

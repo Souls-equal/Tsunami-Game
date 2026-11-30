@@ -1,5 +1,5 @@
-import { COURSE, waveTop } from "../src/core/course.js";
-import { MAP } from "../src/config.js";
+import { COURSE, waveTop } from "./demo/core/course.js";
+import { MAP } from "./demo/config.js";
 
 /* Projection « borne d'arcade » en basse résolution. Les vagues dessinées sont
  * les mêmes segments de PNJ que ceux que Surf a armés, jamais des obstacles RNG locaux. */

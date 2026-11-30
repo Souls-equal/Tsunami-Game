@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { training } from "../preview/trainer.js";
-import { COURSE } from "../src/core/course.js";
-import { RULES } from "../src/config.js";
+import { training } from "../../preview/trainer.js";
+import { COURSE } from "../../preview/demo/core/course.js";
+import { RULES } from "../../preview/demo/config.js";
 
 test("essai solo : parcours entier par déplacement, vague réelle, record au rechargement", () => {
   const db = new Map();

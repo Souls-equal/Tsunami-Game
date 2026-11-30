@@ -1,5 +1,5 @@
-import { HZ, RULES, WAVES } from "../src/config.js";
-import { COURSE } from "../src/core/course.js";
+import { HZ, RULES, WAVES } from "./demo/config.js";
+import { COURSE } from "./demo/core/course.js";
 import { grade, time } from "../src/core/logbook.js";
 import { training } from "./trainer.js";
 import { shopCounter } from "./shop.js";

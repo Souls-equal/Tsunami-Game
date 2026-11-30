@@ -1,6 +1,6 @@
-import { createWorld } from "../src/game/world.js";
-import { COURSE, rockHeight } from "../src/core/course.js";
-import { MAP, RULES } from "../src/config.js";
+import { createWorld } from "../../preview/demo/game/world.js";
+import { COURSE, rockHeight } from "../../preview/demo/core/course.js";
+import { MAP, RULES } from "../../preview/demo/config.js";
 
 /* Vrai point d'entrée métier, fausse API synchrone. despawn déclenche le
  * callback immédiatement : cela révèle les erreurs d'ordre du nettoyage. */
