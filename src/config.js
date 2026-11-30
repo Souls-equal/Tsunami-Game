@@ -1,4 +1,7 @@
 // Contrat de la carte d’origine : aucun départ de vague, PNJ, rocher ou passage prédéfini ici.
+// Facultatif : [[coinA, coinB], ...] en coordonnées monde, pour les zones connues
+// avant tout appel de bloc. La flèche et les trajets réellement fournis sont automatiques.
+export const KEEP_LOADED_AREAS = [];
 export const GROUND_LAYER = -4;
 export const WAVE_WIDTH = 19.6;
 export const WAVE_TYPES = [

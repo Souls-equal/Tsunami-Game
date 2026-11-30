@@ -24,6 +24,8 @@ export function lobby({ baseline = false, firstId = 1, roll = () => 0.1 } = {}) 
   const valid = (id) => players.has(id) || mobs.has(id) || meshes.has(id);
   const methods = {
     log() {},
+    getBlock: () => "Air",
+    isNearInterrupt: () => false,
     getPlayerIds: () => [...players.keys()],
     getEntityName: (id) => entity(id).name,
     getPosition: (id) => [...entity(id).pos],

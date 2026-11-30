@@ -159,3 +159,55 @@ test("lecture de profil impossible : la monnaie en mémoire ne remplace jamais l
   assert.deepEqual(h.args("setPlayerDbValue"), []);
   assert.equal(book(h, "a").money, 200);
 });
+
+test("pièce enregistrée au bon étage : ni création ni gain dans un chunk froid, reprise sans doublon", () => {
+  const h = lobby(),
+    ext = h.ctx.Tsunami;
+  h.add("a", [-0.1, 33, 15]);
+  ext.coin([-0.1, 34, 15], 5);
+  ext.begin("a");
+  h.methods.getBlock = () => "Unloaded";
+  h.ticks(6);
+  assert.equal(h.args("attemptCreateMeshEntity").length, 0);
+  assert.equal(book(h, "a").money, 0);
+  assert.ok(h.args("getBlock").some((p) => p.join() === String([-32, 32, 0])));
+  h.methods.getBlock = () => "Air";
+  h.ticks(2);
+  assert.equal(h.args("attemptCreateMeshEntity").length, 1);
+  assert.equal(book(h, "a").money, 5);
+  h.ticks(10);
+  assert.equal(h.args("setPlayerDbValue").length, 1);
+});
+test("une pièce supprimée pendant son placement n'est jamais validée contre un ID réutilisé", () => {
+  const h = lobby({ firstId: 0 }),
+    ext = h.ctx.Tsunami;
+  h.add("a", [3, 4, 5]);
+  ext.coin([3, 5, 5], 3);
+  ext.begin("a");
+  const place = h.methods.setPosition;
+  h.methods.setPosition = (id, ...pos) => {
+    place(id, ...pos);
+    h.methods.deleteMeshEntity(id);
+    h.meshes.set(id, { pos: [999, 20, 50] });
+    throw Error("mesh initial disparu");
+  };
+  h.ticks(2);
+  assert.equal(book(h, "a").money, 0);
+  assert.deepEqual(h.args("setOtherEntitySetting"), []);
+  ext.end("a");
+  assert.ok(h.meshes.has(0));
+});
+test("fin de planche : ne pas effacer la vitesse installée depuis par un autre bloc", () => {
+  const h = lobby();
+  h.add("p");
+  fund(h, "p", 0, ["planche"]);
+  h.ctx.Tsunami.begin("p");
+  assert.equal(h.players.get("p").speed, 1.35);
+  h.players.get("p").speed = 0.5;
+  h.ctx.onRespawnRequest("p");
+  assert.equal(h.players.get("p").speed, 0.5);
+  h.ctx.Tsunami.begin("p");
+  assert.equal(h.players.get("p").speed, 0.5 * 1.35);
+  h.ctx.Tsunami.end("p");
+  assert.equal(h.players.get("p").speed, 0.5);
+});

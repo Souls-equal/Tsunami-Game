@@ -3,7 +3,8 @@ import { isPos } from "../core/wave.js";
 
 // Les coordonnées sont celles du mesh, reçues d'un bloc de la map (pas de Y reconstruit).
 export class MapCoins {
-  constructor(api, guard) {
+  constructor(api, guard, chunks) {
+    this.chunks = chunks;
     this.api = api;
     this.guard = guard;
     this.sites = new Map();
@@ -14,6 +15,7 @@ export class MapCoins {
     const key = pos.join(","),
       prev = this.sites.get(key);
     if (prev) return prev.value === value;
+    this.chunks.pin(pos);
     this.sites.set(key, { key, pos: [...pos], value, id: null, retry: 0 });
     return true;
   }
@@ -49,13 +51,14 @@ export class MapCoins {
         this.guard.report("pièces", "quota de meshes atteint");
         return;
       }
-      this.api.setPosition(id, [...site.pos]);
       site.id = id;
       this.live.set(id, site);
+      this.api.setPosition(id, [...site.pos]); // onEntityDeleted peut être synchrone
+      if (site.id !== id) return;
       for (const p of people.values()) if (p.run?.collected.has(site.key)) this.visible(p.id, id, false);
     } catch (err) {
       this.guard.report("création de pièce", err);
-      if (id != null) this.remove(id);
+      if (id != null && this.live.get(id) === site) this.remove(id);
     }
   }
   step(now, people, samples, credit) {
@@ -76,6 +79,10 @@ export class MapCoins {
         if (p.run.collected.has(s.key)) continue;
         if (s.id == null && spawns && now >= s.retry) {
           spawns--;
+          if (!this.chunks.readyAt(s.pos)) {
+            s.retry = now + 2;
+            continue;
+          }
           this.spawn(s, people);
           if (s.id == null) s.retry = now + 40;
         }
